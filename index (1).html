@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>또라이 계모임 관리</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+  .modal { display: none; position: fixed; z-index: 50; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); }
+  .modal-content { background: #1a1a1a; margin: 10% auto; padding: 20px; border: 1px solid #2a2a2a; width: 90%; max-width: 600px; border-radius: 8px; max-height: 70vh; overflow-y: auto; }
+  .close { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
+  .close:hover { color: #fff; }
+</style>
+</head>
+<body class="bg-[#0d0d0d] text-[#e5e5e5]">
+<div class="max-w-6xl mx-auto p-4 md:p-6">
+  <h1 class="text-2xl md:text-3xl font-bold text-white mb-2">또라이 계모임 회비 관리</h1>
+  <p class="text-[#a0a0a0] mb-6">기준일: 2026-11-10 | 현재 잔액: <span class="font-bold text-green-400 text-lg">11,071,779원</span></p>
+
+  <!-- Tabs -->
+  <div class="flex border-b border-[#2a2a2a] mb-8 overflow-x-auto gap-1">
+    <button onclick="showTab('dash')" class="tab-btn px-4 py-2.5 font-medium border-b-2 border-blue-500 text-blue-400 whitespace-nowrap">대시보드</button>
+    <button onclick="showTab('members')" class="tab-btn px-4 py-2.5 font-medium text-[#a0a0a0] whitespace-nowrap">회원명단</button>
+    <button onclick="showTab('friends')" class="tab-btn px-4 py-2.5 font-medium text-[#a0a0a0] whitespace-nowrap">친구들 정보</button>
+    <button onclick="showTab('rules')" class="tab-btn px-4 py-2.5 font-medium text-[#a0a0a0] whitespace-nowrap">회칙 초안</button>
+    <button onclick="showTab('tx')" class="tab-btn px-4 py-2.5 font-medium text-[#a0a0a0] whitespace-nowrap">주요 거래</button>
+    <button onclick="showTab('game')" class="tab-btn px-4 py-2.5 font-medium text-[#a0a0a0] whitespace-nowrap">미니게임</button>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="dash" class="tab-content">
+    <!-- Balance highlight -->
+    <div class="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-5 mb-6">
+      <div class="text-sm text-[#a0a0a0]">현재 잔액</div>
+      <div class="text-3xl font-bold text-green-400 mt-1">11,071,779원</div>
+      <div class="text-xs text-[#666] mt-1">기준일: 2026-11-10</div>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-5">
+      <!-- Rules -->
+      <div class="bg-[#1a1a1a] p-5 rounded-xl border border-[#2a2a2a]">
+        <h2 class="font-bold text-lg mb-3 text-white">주요 규칙</h2>
+        <ul class="space-y-2 text-sm text-[#e5e5e5]">
+          <li class="flex justify-between"><span>연간 회비</span><span class="text-[#a0a0a0]">240,000원</span></li>
+          <li class="flex justify-between"><span>1월 내 납부</span><span class="text-green-400">200,000원</span></li>
+          <li class="flex justify-between"><span>1분기 / 2분기 / 3분기</span><span class="text-[#a0a0a0]">21 / 22 / 23만</span></li>
+          <li class="flex justify-between"><span>혼인 / 부모 장례</span><span class="text-[#a0a0a0]">각 50만</span></li>
+          <li class="flex justify-between"><span>총무</span><span class="text-green-400">회비 면제</span></li>
+        </ul>
+      </div>
+
+      <!-- Chart -->
+      <div class="bg-[#1a1a1a] p-5 rounded-xl border border-[#2a2a2a]">
+        <h2 class="font-bold text-lg mb-3 text-white">연도별 지출</h2>
+        <canvas id="yearChart" height="180"></canvas>
+        <p class="text-xs text-[#666] mt-2">막대를 클릭하면 상세 내역을 볼 수 있습니다.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Members -->
+  <div id="members" class="tab-content hidden">
+    <div class="bg-[#1a1a1a] rounded-lg border border-[#2a2a2a] overflow-x-auto">
+      <table class="min-w-full text-sm">
+        <thead class="bg-[#111] text-white">
+          <tr>
+            <th class="px-3 py-2 text-left">성명</th>
+            <th class="px-3 py-2 text-left">비고</th>
+            <th class="px-3 py-2 text-left">2024</th>
+            <th class="px-3 py-2 text-left">2025</th>
+            <th class="px-3 py-2 text-left">2026</th>
+            <th class="px-3 py-2 text-left">상태</th>
+          </tr>
+        </thead>
+        <tbody id="memberTable"></tbody>
+      </table>
+    </div>
+    <p class="text-xs text-[#666] mt-3">※ 활동 회원은 상태란이 비어 있습니다. 탈퇴·미납만 표시됩니다.</p>
+    <p class="text-xs text-[#a0a0a0] mt-1">※ 납부 내역은 통장 기록을 기준으로 정리한 것으로, 실제와 차이가 있을 수 있습니다. 정정이 필요한 경우 총무에게 납부 증빙을 제출해 주시기 바랍니다.</p>
+  </div>
+
+  <!-- Friends Info -->
+  <div id="friends" class="tab-content hidden">
+    <div class="bg-[#1a1a1a] rounded-lg border border-[#2a2a2a] p-4 mb-6">
+      <h2 class="text-lg font-bold mb-4 text-white">친구들 정보</h2>
+      <div id="friendsList" class="space-y-4"></div>
+    </div>
+
+    <div class="bg-[#1a1a1a] rounded-lg border border-[#2a2a2a] p-4">
+      <h2 class="text-lg font-bold mb-3 text-white">내 정보 수정 요청</h2>
+      <p class="text-sm text-[#a0a0a0] mb-3">본인 정보를 수정하고 싶으면 아래에 요청 내용을 작성해 주세요. 운영자가 검토 후 반영합니다.</p>
+      <form name="friend-info-update" method="POST" data-netlify="true" class="space-y-3">
+        <input type="hidden" name="form-name" value="friend-info-update" />
+        <div>
+          <label class="block text-sm mb-1">이름</label>
+          <input type="text" name="name" required class="w-full bg-[#111] border border-[#2a2a2a] rounded px-3 py-2 text-white" placeholder="본인 이름">
+        </div>
+        <div>
+          <label class="block text-sm mb-1">수정 요청 내용</label>
+          <textarea name="request" required rows="4" class="w-full bg-[#111] border border-[#2a2a2a] rounded px-3 py-2 text-white" placeholder="예: 주소 변경, 자식 정보 추가, 기타 메모 수정 등"></textarea>
+        </div>
+        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded">요청 제출</button>
+      </form>
+      <p class="text-xs text-[#a0a0a0] mt-3">※ 제출된 요청은 운영자(총무)가 Netlify 대시보드에서 확인·검토 후 페이지에 반영합니다.</p>
+    </div>
+  </div>
+
+  <!-- Rules -->
+  <div id="rules" class="tab-content hidden">
+    <div class="bg-[#1a1a1a] p-5 md:p-6 rounded-xl border border-[#2a2a2a] text-sm leading-relaxed mb-6">
+      <h2 class="text-xl font-bold mb-2 text-white">또라이 계모임 회칙 초안</h2>
+      <p class="text-[#666] text-xs mb-5">확인이 필요한 항목은 추후 회원 합의로 확정할 예정입니다.</p>
+      <div id="rulesContent" class="space-y-5"></div>
+    </div>
+
+    <div class="bg-[#1a1a1a] rounded-xl border border-[#2a2a2a] p-5">
+      <h2 class="text-lg font-bold mb-1 text-white">의견 남기기</h2>
+      <p class="text-sm text-[#a0a0a0] mb-4">회칙에 대한 의견이나 수정 제안을 자유롭게 적어 주세요.</p>
+      <form name="rules-opinion" method="POST" data-netlify="true" class="space-y-4">
+        <input type="hidden" name="form-name" value="rules-opinion" />
+        <div>
+          <label class="block text-sm mb-1.5 text-[#ccc]">이름 <span class="text-[#666]">(선택)</span></label>
+          <input type="text" name="name" class="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-white focus:outline-none focus:border-[#444]" placeholder="이름 또는 익명">
+        </div>
+        <div>
+          <label class="block text-sm mb-1.5 text-[#ccc]">의견 / 제안</label>
+          <textarea name="opinion" required rows="4" class="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-white focus:outline-none focus:border-[#444]" placeholder="예: 상조기 전달 절차를 더 명확히 하고 싶다"></textarea>
+        </div>
+        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-medium">의견 제출</button>
+      </form>
+      <p class="text-xs text-[#666] mt-4">제출된 의견은 총무가 취합한 뒤 회원들과 협의할 개정안으로 정리합니다.</p>
+    </div>
+  </div>
+
+  <!-- Transactions -->
+  <div id="tx" class="tab-content hidden">
+    <div class="bg-[#1a1a1a] rounded-lg border border-[#2a2a2a] overflow-x-auto">
+      <table class="min-w-full text-sm">
+        <thead class="bg-[#111] text-white">
+          <tr><th class="px-3 py-2 text-left">일자</th><th class="px-3 py-2 text-left">금액</th><th class="px-3 py-2 text-left">내용</th><th class="px-3 py-2 text-left">분류</th></tr>
+        </thead>
+        <tbody id="txTable"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+  <!-- Mini Games -->
+  <div id="game" class="tab-content hidden">
+    <div class="bg-[#1a1a1a] rounded-lg border border-[#2a2a2a] p-4 md:p-6">
+      <h2 class="text-xl font-bold mb-4 text-white text-center">미니게임</h2>
+      
+      <!-- Player name -->
+      <div class="flex justify-center items-center gap-2 mb-4">
+        <input id="playerName" type="text" placeholder="이름 입력" class="bg-[#111] border border-[#2a2a2a] rounded px-3 py-1 text-sm text-white w-32">
+        <span class="text-xs text-[#a0a0a0]">이름을 입력하면 기록이 저장됩니다</span>
+      </div>
+
+      <!-- Game selector -->
+      <div class="flex flex-wrap justify-center gap-2 mb-6">
+        <button onclick="showGame('reaction')" class="game-select px-4 py-2 rounded bg-blue-600 text-white text-sm">반응속도</button>
+        <button onclick="showGame('color')" class="game-select px-4 py-2 rounded bg-[#222] border border-[#2a2a2a] text-sm">색깔 반응</button>
+        <button onclick="showGame('timing')" class="game-select px-4 py-2 rounded bg-[#222] border border-[#2a2a2a] text-sm">타이밍</button>
+      </div>
+
+      <!-- Reaction Speed -->
+      <div id="game-reaction" class="game-panel text-center">
+        <h3 class="text-lg font-bold mb-2">반응속도 테스트</h3>
+        <p class="text-sm text-[#a0a0a0] mb-4">화면이 초록색으로 바뀌면 최대한 빨리 클릭하세요!</p>
+        <div id="reactionArea" onclick="reactionClick()" class="w-full h-48 bg-[#222] border-2 border-[#2a2a2a] rounded-lg flex items-center justify-center text-2xl font-bold cursor-pointer mb-4">
+          클릭해서 시작
+        </div>
+        <div id="reactionResult" class="text-lg min-h-[40px] mb-2"></div>
+        <div id="reactionBest" class="text-sm text-[#a0a0a0] mb-2">최고 기록: -</div>
+        <div id="reactionRanking" class="text-xs text-left mt-3 max-h-48 overflow-y-auto"></div>
+      </div>
+
+      <!-- Color Reaction -->
+      <div id="game-color" class="game-panel hidden text-center">
+        <h3 class="text-lg font-bold mb-2">색깔 반응 게임</h3>
+        <p class="text-sm text-[#a0a0a0] mb-4">글자의 <strong>색</strong>이 의미와 다를 때(예: 빨간색으로 쓰인 “파랑”) 빠르게 클릭하세요!</p>
+        <div id="colorArea" onclick="colorClick()" class="w-full h-48 bg-[#222] border-2 border-[#2a2a2a] rounded-lg flex items-center justify-center text-4xl font-bold cursor-pointer mb-4">
+          클릭해서 시작
+        </div>
+        <div id="colorResult" class="text-lg min-h-[40px] mb-2"></div>
+        <div id="colorScore" class="text-sm text-[#a0a0a0] mb-2">점수: 0 | 최고: 0</div>
+        <div id="colorRanking" class="text-xs text-left mt-3 max-h-48 overflow-y-auto"></div>
+      </div>
+
+      <!-- Timing -->
+      <div id="game-timing" class="game-panel hidden text-center">
+        <h3 class="text-lg font-bold mb-2">타이밍 맞추기</h3>
+        <p class="text-sm text-[#a0a0a0] mb-4">움직이는 바가 초록 구간에 들어왔을 때 클릭하세요!</p>
+        <div class="w-full bg-[#222] border border-[#2a2a2a] rounded-full h-10 mb-4 relative overflow-hidden">
+          <div id="timingTarget" class="absolute top-0 h-full bg-green-600 opacity-40" style="left:45%; width:10%;"></div>
+          <div id="timingBar" class="absolute top-0 h-full w-2 bg-white" style="left:0;"></div>
+        </div>
+        <button onclick="timingClick()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded mb-4">클릭!</button>
+        <div id="timingResult" class="text-lg min-h-[40px] mb-2"></div>
+        <div id="timingScore" class="text-sm text-[#a0a0a0] mb-2">점수: 0 | 최고: 0</div>
+        <div id="timingRanking" class="text-xs text-left mt-3 max-h-48 overflow-y-auto"></div>
+      </div>
+    </div>
+  </div>
+
+<!-- Modal for chart details -->
+<div id="detailModal" class="modal">
+  <div class="modal-content">
+    <span class="close" onclick="closeModal()">&times;</span>
+    <h3 id="modalTitle" class="text-lg font-bold mb-3 text-white"></h3>
+    <div id="modalBody" class="text-sm space-y-1"></div>
+  </div>
+</div>
+
+<script>
+const members = [
+  ["안봉식","총무(면제)","-","-","-","활동"],
+  ["권용환","","210,000","200,000","","기타 (2026 미납)"],
+  ["김경태","","200,000","200,000","200,000","활동"],
+  ["김기연","","200,000","200,000","200,000","활동"],
+  ["김기태","","210,000","200,000","200,000","활동"],
+  ["김성민","","210,000","200,000","","기타 (2026 미납)"],
+  ["김지현","2025 탈퇴","240,000","탈퇴","-","탈퇴"],
+  ["나일신","","200,000","200,000","200,000","활동"],
+  ["남석현","","200,000","200,000","200,000","활동"],
+  ["박천호","","200,000","200,000","200,000","활동"],
+  ["방유석","","200,000","200,000","200,000","활동"],
+  ["이동현","","200,000","200,000","","기타 (2026 미납)"],
+  ["이준형","","","200,000","","기타 (2026 미납)"],
+  ["임동희","","240,000","480,000","","기타 (2026 미납)"],
+  ["장순국","","210,000","200,000","200,000","활동"],
+  ["전종우","","210,000","200,000","200,000","활동"],
+  ["정민철","","200,000","200,000","200,000","활동"],
+  ["황재윤","","240,000","","","활동"]
+];
+
+const friends = [
+  {name:"권용환", spouse:"이애리(1991년생)", children:"권지유(2019년생,여), 권지아(2023년생,여)", address:"용인시 죽전", note:"골프"},
+  {name:"김기연", spouse:"전혜미(1988년생)", children:"김주하(2017년생,여), 김주이(2021년생,여)", address:"세종시", note:"반장출신, 술먹으면 시끄러움, 골프"},
+  {name:"김경태", spouse:"정가혜(1984년생)", children:"-", address:"평택시", note:"돼지"},
+  {name:"김성민", spouse:"남윤영(1988년생)", children:"김도율(2021년12월,남)", address:"수원시 망포", note:"당구, 골프예정"},
+  {name:"김지현", spouse:"김유정(1986년생)", children:"김하은(2020년생,여), 김나은(2021년생,여)", address:"화성시", note:"골프"},
+  {name:"김영석", spouse:"이진미(1986년생)", children:"김연서(2011년생,여), 김민서(2016년생,여), 김민우(2018년생,남)", address:"화성시", note:"골프, 가정적, 2024년8월 베트남에서 방유석 만남"},
+  {name:"김기태", spouse:"-", children:"-", address:"-", note:"-"},
+  {name:"남석현", spouse:"홍기쁨(1991년생)", children:"남하진(2021년생,남), 남태하(2023년생,남)", address:"용인시 덕영대로 2077번길33 기흥효성해링턴 114-603", note:"애주가"},
+  {name:"나일신", spouse:"허은지(1990년생)", children:"나찬솔(2017년생,남), 나은솔(2019년생,여), 나한솔(2021년생,남)", address:"인천광역시 송도문화로84번길 84 106 2803", note:"전교1등"},
+  {name:"박천호", spouse:"송지현(1986년생)", children:"박하준(2016년생,남)", address:"안성시 대덕면 서동대로 4725, 롯데캐슬 114-1304호", note:"당구, 조용하게 할거 다함"},
+  {name:"방유석", spouse:"배정숙(1988년생)", children:"방시원(2017년생,남)", address:"수원시", note:"2024년8월 베트남에서 김영석 만남, 필드 이글 1회"},
+  {name:"이동현", spouse:"김하나(1985년생)", children:"이아윤(2015년생,여), 이서윤(2016년생,여)", address:"서울시 벚꽃로30 롯데캐슬골드파크 2차 201동1804호", note:"주짓수 블랙밸트"},
+  {name:"이준형", spouse:"김신형(1990년생)", children:"이도영(2018년생,여), 이도윤(2022년생,여)", address:"경기도 남양주시 백봉로32", note:"꿀술 양조"},
+  {name:"임동희", spouse:"-", children:"-", address:"-", note:"-"},
+  {name:"안봉식", spouse:"-", children:"-", address:"-", note:"골프초보"},
+  {name:"장순국", spouse:"-", children:"-", address:"-", note:"-"},
+  {name:"정민철", spouse:"권가원(1987년생)", children:"정주한(2022년생)", address:"-", note:"-"},
+  {name:"전종우", spouse:"최유리(1989년생)", children:"전수호(2017년생,남), 전준호(2022년생,남), 전은호(2023년생,남)", address:"수원시", note:"골프초보"},
+  {name:"황재윤", spouse:"김희정(1992년생)", children:"-", address:"수원시", note:"-"},
+];
+
+const yearlyDetails = {
+  "2023": [
+    ["23-06-24", "펜션", "880,000"],
+    ["23-06-24", "팔육축산", "297,460"],
+    ["23-06-24", "마트", "301,950"],
+    ["23-06-25", "마트구매 외", "120,000"],
+    ["23-12-09", "준숯불양꼬치 외", "1,082,000"]
+  ],
+  "2024": [
+    ["24-03-18", "남석현 친부상 조화", "149,000"],
+    ["24-03-18", "남석현 친부상", "500,000"],
+    ["24-06-29", "황재윤 결혼", "500,000"],
+    ["24-06-29", "모임(로그인 회식)", "1,028,000"],
+    ["24-12-26", "장례 근조기 구매", "360,000"]
+  ],
+  "2025": [
+    ["25-01-18", "간편이체(방유석)", "1,000,000"],
+    ["25-01-19", "간편이체(방유석)", "400,000"],
+    ["25-01-19", "노래방", "247,000"],
+    ["25-03-27", "4/26~27숙박", "330,000"],
+    ["25-05-08", "4월모임 86식당", "550,000"],
+    ["25-08-02", "8월모임 86식당", "800,000"],
+    ["25-10-16", "12월 모임숙박", "1,100,000"],
+    ["25-12-06", "86식당 고기비", "800,000"],
+    ["25-12-07", "안봉식(결혼 축의금)", "500,000"]
+  ],
+  "2026": [
+    ["26-05-19", "서순희(에버그린)-펜션", "320,000"],
+    ["26-07-08", "김경태(장보기)", "260,000"],
+    ["26-07-08", "방유석(고기)", "500,000"],
+    ["26-11-10", "아리아나풀빌라", "990,000"]
+  ]
+};
+
+const txs = [
+  ["2026-11-10","-990,000","아리아나풀빌라","모임경비"],
+  ["2026-07-08","-500,000","방유석(고기)","모임경비"],
+  ["2025-12-07","-500,000","안봉식(결혼 축의금)","고정지원"],
+  ["2025-12-06","-800,000","86식당 고기비","모임경비"],
+  ["2024-12-26","-360,000","장례 근조기 구매","고정지원"],
+  ["2024-06-29","-500,000","황재윤 결혼","고정지원"],
+  ["2024-03-18","-500,000","남석현 친부상","고정지원"]
+];
+
+const rulesHTML = `
+<div><strong class="text-white">제1조 (목적)</strong><br>본 회칙은 친구들 간의 친목 도모와 상호 부조를 목적으로 운영되는 또라이 계모임의 회비 관리 및 운영 기준을 정한다.</div>
+<div><strong class="text-white">제2조 (회원)</strong><br>현재 회원은 총무 포함 약 17명 내외로 한다. 신규 가입·탈퇴는 회원 간 합의로 정한다.<br><span class="text-[#a0a0a0]">(확인 필요: 탈퇴 시 기납부 회비 처리 방식 등)</span></div>
+<div><strong class="text-white">제3조 (회비)</strong><br>1. 연간 회비는 1인당 240,000원으로 한다.<br>2. 납부 시기별 할인: 1월 내 200,000원 / 1분기 210,000원 / 2분기 220,000원 / 3분기 230,000원<br>3. 총무는 임기 중 회비를 면제한다.</div>
+<div><strong class="text-white">제4조 (고정 지원)</strong><br>회원 본인의 혼인 시 500,000원, 부모 장례 시 500,000원을 지원한다.<br><span class="text-[#a0a0a0]">(확인 필요: 기타 가족 지원 범위)</span></div>
+<div><strong class="text-white">제5조 (상조기·근조기 관리)</strong><br>1. 모임 공동 자산으로 상조기(근조기)를 구매하여 보관한다.<br>2. 회원 당사자의 장례 조문 발생 시 총무가 해당 회원에게 상조기를 전달한다.<br>3. 장례식 이후 당사자는 상조기를 보관하였다가, 총무 또는 다음 장례 발생 회원에게 전달한다.<br>4. 상조기의 분실 또는 파손 시 해당 보관·사용 당사자가 재구매 비용을 부담한다.</div>
+<div><strong class="text-white">제6조 (기타 지출)</strong><br>모임 경비는 회비에서 지출할 수 있으며, 총무가 기록·공유한다.<br><span class="text-[#a0a0a0]">(확인 필요: 지출 상한선 등)</span></div>
+<div><strong class="text-white">제7조 (납부 및 미납)</strong><br>연초 납부를 권장하며, 미납 지속 시 회원 협의로 처리한다.<br><span class="text-[#a0a0a0]">(확인 필요: 구체적 기준)</span></div>
+<div><strong class="text-white">제8조 (회계 관리)</strong><br>총무가 내역을 기록·공유하고, 잔액은 기본적으로 이월한다.<br><span class="text-[#a0a0a0]">(확인 필요: 환급 기준 등)</span></div>
+<div><strong class="text-white">제9조 (회칙 개정)</strong><br>본 회칙은 회원 과반수 이상의 동의로 개정할 수 있다.</div>
+`;
+
+function showTab(id) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.classList.remove('border-blue-500','text-blue-400');
+    btn.classList.add('text-[#a0a0a0]');
+  });
+  event.target.classList.add('border-blue-500','text-blue-400');
+  event.target.classList.remove('text-[#a0a0a0]');
+}
+
+// Populate members
+const mt = document.getElementById('memberTable');
+members.forEach(m => {
+  const tr = document.createElement('tr');
+  tr.className = 'border-b border-[#2a2a2a] hover:bg-[#222]';
+  if (m[5].includes('탈퇴')) tr.className += ' bg-red-950/30';
+  if (m[5].includes('기타')) tr.className += ' bg-yellow-950/20';
+  m.forEach((cell, i) => {
+    const td = document.createElement('td');
+    td.className = 'px-3 py-2';
+    // 활동 상태는 빈칸으로 표시
+    td.textContent = (i === 5 && cell === '활동') ? '' : cell;
+    tr.appendChild(td);
+  });
+  mt.appendChild(tr);
+});
+
+// Populate friends
+const fl = document.getElementById('friendsList');
+friends.forEach(f => {
+  const div = document.createElement('div');
+  div.className = 'bg-[#111] p-4 rounded-xl border border-[#2a2a2a] hover:border-[#3a3a3a] transition-colors';
+  div.innerHTML = `
+    <div class="font-bold text-white mb-1">${f.name}</div>
+    <div class="text-sm text-[#ccc] space-y-0.5">
+      <div>배우자: ${f.spouse}</div>
+      <div>자식: ${f.children}</div>
+      <div>주소: ${f.address}</div>
+      <div>기타: ${f.note}</div>
+    </div>
+  `;
+  fl.appendChild(div);
+});
+
+// Populate txs
+const tt = document.getElementById('txTable');
+txs.forEach(t => {
+  const tr = document.createElement('tr');
+  tr.className = 'border-b border-[#2a2a2a]';
+  t.forEach((cell, i) => {
+    const td = document.createElement('td');
+    td.className = 'px-3 py-2';
+    td.textContent = cell;
+    if (i === 1) td.classList.add(cell.startsWith('-') ? 'text-red-400' : 'text-green-400');
+    tr.appendChild(td);
+  });
+  tt.appendChild(tr);
+});
+
+document.getElementById('rulesContent').innerHTML = rulesHTML;
+
+// Chart with click details
+const ctx = document.getElementById('yearChart').getContext('2d');
+const yearChart = new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: ['2023', '2024', '2025', '2026'],
+    datasets: [{
+      label: '지출 총액',
+      data: [2681410, 2537000, 7973602, 2105000],
+      backgroundColor: '#3b82f6'
+    }]
+  },
+  options: {
+    responsive: true,
+    onClick: (e, elements) => {
+      if (elements.length > 0) {
+        const idx = elements[0].index;
+        const year = ['2023','2024','2025','2026'][idx];
+        showYearDetails(year);
+      }
+    },
+    plugins: { legend: { display: false } },
+    scales: { 
+      y: { beginAtZero: true, ticks: { color: '#a0a0a0' }, grid: { color: '#2a2a2a' } },
+      x: { ticks: { color: '#a0a0a0' }, grid: { color: '#2a2a2a' } }
+    }
+  }
+});
+
+function showYearDetails(year) {
+  const modal = document.getElementById('detailModal');
+  const title = document.getElementById('modalTitle');
+  const body = document.getElementById('modalBody');
+  title.textContent = year + '년 지출 상세';
+  const details = yearlyDetails[year] || [];
+  body.innerHTML = details.map(d => 
+    `<div class="py-1 border-b border-[#2a2a2a]">${d[0]} | ${d[1]} | <span class="text-red-400">${d[2]}원</span></div>`
+  ).join('') || '<div>상세 내역 없음</div>';
+  modal.style.display = 'block';
+}
+
+function closeModal() {
+  document.getElementById('detailModal').style.display = 'none';
+}
+
+
+
+// ===== Mini Games =====
+function showGame(name) {
+  document.querySelectorAll('.game-panel').forEach(p => p.classList.add('hidden'));
+  document.getElementById('game-' + name).classList.remove('hidden');
+  document.querySelectorAll('.game-select').forEach(b => {
+    b.classList.remove('bg-blue-600');
+    b.classList.add('bg-[#222]', 'border', 'border-[#2a2a2a]');
+  });
+  event.target.classList.add('bg-blue-600');
+  event.target.classList.remove('bg-[#222]', 'border', 'border-[#2a2a2a]');
+}
+
+// Ranking helpers
+function getRankings(key) {
+  try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch { return []; }
+}
+function saveRanking(key, name, score, lowerIsBetter = false) {
+  if (!name || !name.trim()) return;
+  name = name.trim();
+  let list = getRankings(key);
+  const existing = list.find(x => x.name === name);
+  if (existing) {
+    if (lowerIsBetter ? score < existing.score : score > existing.score) {
+      existing.score = score;
+    }
+  } else {
+    list.push({ name, score });
+  }
+  list.sort((a, b) => lowerIsBetter ? a.score - b.score : b.score - a.score);
+  list = list.slice(0, 10);
+  localStorage.setItem(key, JSON.stringify(list));
+}
+function renderRanking(elementId, list, unit = '') {
+  const el = document.getElementById(elementId);
+  if (!el) return;
+  if (!list || list.length === 0) {
+    el.innerHTML = '<div class="text-[#666]">아직 기록이 없습니다</div>';
+    return;
+  }
+  el.innerHTML = list.map((item, i) => 
+    `<div class="flex justify-between py-0.5 border-b border-[#2a2a2a]">
+      <span>${i+1}. ${item.name}</span>
+      <span>${item.score}${unit}</span>
+    </div>`
+  ).join('');
+}
+function getPlayerName() {
+  return document.getElementById('playerName')?.value.trim() || '';
+}
+
+// --- Reaction Speed ---
+let reactionState = 'idle';
+let reactionStartTime = 0;
+
+function updateReactionUI() {
+  const list = getRankings('reactionRanking');
+  const best = list.length ? list[0].score : null;
+  document.getElementById('reactionBest').textContent = best ? `최고 기록: ${best}ms` : '최고 기록: -';
+  renderRanking('reactionRanking', list, 'ms');
+}
+updateReactionUI();
+
+function reactionClick() {
+  const area = document.getElementById('reactionArea');
+  const result = document.getElementById('reactionResult');
+
+  if (reactionState === 'idle') {
+    reactionState = 'waiting';
+    area.style.backgroundColor = '#7f1d1d';
+    area.textContent = '기다리세요...';
+    result.textContent = '';
+    const delay = 1000 + Math.random() * 3000;
+    setTimeout(() => {
+      if (reactionState === 'waiting') {
+        reactionState = 'ready';
+        reactionStartTime = Date.now();
+        area.style.backgroundColor = '#166534';
+        area.textContent = '클릭!';
+      }
+    }, delay);
+  } else if (reactionState === 'waiting') {
+    reactionState = 'idle';
+    area.style.backgroundColor = '#222';
+    area.textContent = '너무 일찍 클릭! 다시 시작';
+    result.innerHTML = '<span class="text-red-400">실패</span>';
+  } else if (reactionState === 'ready') {
+    const time = Date.now() - reactionStartTime;
+    reactionState = 'idle';
+    area.style.backgroundColor = '#222';
+    area.textContent = '클릭해서 다시 시작';
+    result.innerHTML = `<span class="text-green-400 font-bold">${time}ms</span>`;
+    saveRanking('reactionRanking', getPlayerName(), time, true);
+    updateReactionUI();
+  }
+}
+
+// --- Color Reaction ---
+const colors = [
+  { name: '빨강', hex: '#ef4444' },
+  { name: '파랑', hex: '#3b82f6' },
+  { name: '초록', hex: '#22c55e' },
+  { name: '노랑', hex: '#eab308' }
+];
+let colorScore = 0;
+let colorActive = false;
+let colorTimeout;
+
+function updateColorUI() {
+  const list = getRankings('colorRanking');
+  const best = list.length ? list[0].score : 0;
+  document.getElementById('colorScore').textContent = `점수: ${colorScore} | 최고: ${best}`;
+  renderRanking('colorRanking', list);
+}
+updateColorUI();
+
+function startColorRound() {
+  const word = colors[Math.floor(Math.random() * colors.length)];
+  const ink = colors[Math.floor(Math.random() * colors.length)];
+  const area = document.getElementById('colorArea');
+  area.textContent = word.name;
+  area.style.color = ink.hex;
+  area.dataset.match = (word.name === ink.name) ? 'true' : 'false';
+  colorActive = true;
+  clearTimeout(colorTimeout);
+  colorTimeout = setTimeout(() => {
+    if (colorActive) {
+      colorActive = false;
+      document.getElementById('colorResult').innerHTML = '<span class="text-red-400">시간 초과</span>';
+      area.textContent = '클릭해서 다시 시작';
+      area.style.color = '#e5e5e5';
+    }
+  }, 2000);
+}
+
+function colorClick() {
+  const area = document.getElementById('colorArea');
+  const result = document.getElementById('colorResult');
+
+  if (!colorActive) {
+    colorScore = 0;
+    updateColorUI();
+    result.textContent = '';
+    startColorRound();
+    return;
+  }
+
+  const shouldClick = area.dataset.match === 'false';
+  if (shouldClick) {
+    colorScore++;
+    result.innerHTML = '<span class="text-green-400">정답!</span>';
+    saveRanking('colorRanking', getPlayerName(), colorScore, false);
+    updateColorUI();
+    startColorRound();
+  } else {
+    colorActive = false;
+    result.innerHTML = `<span class="text-red-400">실패! 점수: ${colorScore}</span>`;
+    area.textContent = '클릭해서 다시 시작';
+    area.style.color = '#e5e5e5';
+    clearTimeout(colorTimeout);
+    saveRanking('colorRanking', getPlayerName(), colorScore, false);
+    updateColorUI();
+  }
+}
+
+// --- Timing ---
+let timingInterval;
+let timingPos = 0;
+let timingDir = 1;
+let timingScore = 0;
+let timingRunning = false;
+
+function updateTimingUI() {
+  const list = getRankings('timingRanking');
+  const best = list.length ? list[0].score : 0;
+  document.getElementById('timingScore').textContent = `점수: ${timingScore} | 최고: ${best}`;
+  renderRanking('timingRanking', list);
+}
+updateTimingUI();
+
+function startTiming() {
+  if (timingRunning) return;
+  timingRunning = true;
+  timingPos = 0;
+  timingDir = 1;
+  const bar = document.getElementById('timingBar');
+  clearInterval(timingInterval);
+  timingInterval = setInterval(() => {
+    timingPos += timingDir * (2.0 + Math.floor(timingScore / 2) * 0.4);
+    if (timingPos >= 100) { timingPos = 100; timingDir = -1; }
+    if (timingPos <= 0) { timingPos = 0; timingDir = 1; }
+    bar.style.left = timingPos + '%';
+  }, 16);
+}
+
+function timingClick() {
+  if (!timingRunning) {
+    timingScore = 0;
+    updateTimingUI();
+    document.getElementById('timingResult').textContent = '';
+    startTiming();
+    return;
+  }
+
+  if (timingPos >= 45 && timingPos <= 55) {
+    timingScore++;
+    document.getElementById('timingResult').innerHTML = '<span class="text-green-400">성공!</span>';
+    saveRanking('timingRanking', getPlayerName(), timingScore, false);
+    updateTimingUI();
+  } else {
+    document.getElementById('timingResult').innerHTML = `<span class="text-red-400">실패! 점수: ${timingScore}</span>`;
+    clearInterval(timingInterval);
+    timingRunning = false;
+    document.getElementById('timingBar').style.left = '0%';
+    saveRanking('timingRanking', getPlayerName(), timingScore, false);
+    updateTimingUI();
+  }
+}
+
+window.onclick = function(event) {
+  const modal = document.getElementById('detailModal');
+  if (event.target === modal) closeModal();
+}
+</script>
+</body>
+</html>
