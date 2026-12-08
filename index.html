@@ -316,13 +316,17 @@ const rulesHTML = `
 
 function showTab(id) {
   document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-  document.getElementById(id).classList.remove('hidden');
+  const target = document.getElementById(id);
+  if (target) target.classList.remove('hidden');
+
   document.querySelectorAll('.tab-btn').forEach(btn => {
-    btn.classList.remove('border-blue-500','text-blue-400');
+    btn.classList.remove('border-blue-500', 'text-blue-400');
     btn.classList.add('text-[#a0a0a0]');
   });
-  event.target.classList.add('border-blue-500','text-blue-400');
-  event.target.classList.remove('text-[#a0a0a0]');
+  if (event?.currentTarget) {
+    event.currentTarget.classList.add('border-blue-500', 'text-blue-400');
+    event.currentTarget.classList.remove('text-[#a0a0a0]');
+  }
 }
 
 // Populate members
