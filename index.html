@@ -32,78 +32,78 @@
   <!-- Dashboard -->
   <div id="dash" class="tab-content">
     <!-- Balance highlight -->
-    <div class="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-5 mb-6">
-      <div class="text-sm text-[#a0a0a0]">현재 잔액</div>
-      <div class="text-3xl font-bold text-green-400 mt-1">11,071,779원</div>
-      <div class="text-xs text-[#666] mt-1">기준일: 2026-11-10</div>
+    <div class="bg-gradient-to-br from-[#1a1a1a] to-[#151515] border border-[#2a2a2a] rounded-2xl p-6 mb-6">
+      <div class="text-sm text-[#888]">현재 잔액</div>
+      <div class="text-4xl font-bold text-green-400 mt-1 tracking-tight">11,071,779원</div>
+      <div class="text-xs text-[#555] mt-2">기준일 2026-11-10</div>
     </div>
 
     <div class="grid md:grid-cols-2 gap-5">
       <!-- Rules -->
-      <div class="bg-[#1a1a1a] p-5 rounded-xl border border-[#2a2a2a]">
-        <h2 class="font-bold text-lg mb-3 text-white">주요 규칙</h2>
-        <ul class="space-y-2 text-sm text-[#e5e5e5]">
-          <li class="flex justify-between"><span>연간 회비</span><span class="text-[#a0a0a0]">240,000원</span></li>
-          <li class="flex justify-between"><span>1월 내 납부</span><span class="text-green-400">200,000원</span></li>
-          <li class="flex justify-between"><span>1분기 / 2분기 / 3분기</span><span class="text-[#a0a0a0]">21 / 22 / 23만</span></li>
-          <li class="flex justify-between"><span>혼인 / 부모 장례</span><span class="text-[#a0a0a0]">각 50만</span></li>
-          <li class="flex justify-between"><span>총무</span><span class="text-green-400">회비 면제</span></li>
-        </ul>
+      <div class="bg-[#1a1a1a] p-5 rounded-2xl border border-[#2a2a2a]">
+        <h2 class="font-semibold text-base mb-4 text-white">주요 규칙</h2>
+        <dl class="space-y-3 text-sm">
+          <div class="flex justify-between items-center"><dt class="text-[#aaa]">연간 회비</dt><dd class="text-white font-medium">240,000원</dd></div>
+          <div class="flex justify-between items-center"><dt class="text-[#aaa]">1월 내 납부</dt><dd class="text-green-400 font-medium">200,000원</dd></div>
+          <div class="flex justify-between items-center"><dt class="text-[#aaa]">1·2·3분기</dt><dd class="text-white">21 / 22 / 23만</dd></div>
+          <div class="flex justify-between items-center"><dt class="text-[#aaa]">혼인 · 부모 장례</dt><dd class="text-white">각 50만</dd></div>
+          <div class="flex justify-between items-center"><dt class="text-[#aaa]">총무</dt><dd class="text-green-400 font-medium">회비 면제</dd></div>
+        </dl>
       </div>
 
       <!-- Chart -->
-      <div class="bg-[#1a1a1a] p-5 rounded-xl border border-[#2a2a2a]">
-        <h2 class="font-bold text-lg mb-3 text-white">연도별 지출</h2>
-        <canvas id="yearChart" height="180"></canvas>
-        <p class="text-xs text-[#666] mt-2">막대를 클릭하면 상세 내역을 볼 수 있습니다.</p>
+      <div class="bg-[#1a1a1a] p-5 rounded-2xl border border-[#2a2a2a]">
+        <h2 class="font-semibold text-base mb-3 text-white">연도별 지출</h2>
+        <canvas id="yearChart" height="160"></canvas>
+        <p class="text-xs text-[#555] mt-3">막대를 클릭하면 상세 내역이 표시됩니다.</p>
       </div>
     </div>
   </div>
 
   <!-- Members -->
   <div id="members" class="tab-content hidden">
-    <div class="bg-[#1a1a1a] rounded-lg border border-[#2a2a2a] overflow-x-auto">
+    <div class="bg-[#1a1a1a] rounded-2xl border border-[#2a2a2a] overflow-hidden">
       <table class="min-w-full text-sm">
-        <thead class="bg-[#111] text-white">
+        <thead class="bg-[#111] text-[#ccc]">
           <tr>
-            <th class="px-3 py-2 text-left">성명</th>
-            <th class="px-3 py-2 text-left">비고</th>
-            <th class="px-3 py-2 text-left">2024</th>
-            <th class="px-3 py-2 text-left">2025</th>
-            <th class="px-3 py-2 text-left">2026</th>
-            <th class="px-3 py-2 text-left">상태</th>
+            <th class="px-4 py-3 text-left font-medium">성명</th>
+            <th class="px-4 py-3 text-left font-medium">비고</th>
+            <th class="px-4 py-3 text-right font-medium">2024</th>
+            <th class="px-4 py-3 text-right font-medium">2025</th>
+            <th class="px-4 py-3 text-right font-medium">2026</th>
+            <th class="px-4 py-3 text-left font-medium">상태</th>
           </tr>
         </thead>
-        <tbody id="memberTable"></tbody>
+        <tbody id="memberTable" class="divide-y divide-[#2a2a2a]"></tbody>
       </table>
     </div>
-    <p class="text-xs text-[#666] mt-3">※ 활동 회원은 상태란이 비어 있습니다. 탈퇴·미납만 표시됩니다.</p>
-    <p class="text-xs text-[#a0a0a0] mt-1">※ 납부 내역은 통장 기록을 기준으로 정리한 것으로, 실제와 차이가 있을 수 있습니다. 정정이 필요한 경우 총무에게 납부 증빙을 제출해 주시기 바랍니다.</p>
+    <p class="text-xs text-[#666] mt-4">활동 회원은 상태가 비어 있습니다. 탈퇴와 미납만 표시됩니다.</p>
+    <p class="text-xs text-[#555] mt-1">납부 내역은 통장 기록 기준이며 실제와 다를 수 있습니다. 정정이 필요하면 총무에게 증빙을 제출해 주세요.</p>
   </div>
 
   <!-- Friends Info -->
   <div id="friends" class="tab-content hidden">
-    <div class="bg-[#1a1a1a] rounded-lg border border-[#2a2a2a] p-4 mb-6">
-      <h2 class="text-lg font-bold mb-4 text-white">친구들 정보</h2>
-      <div id="friendsList" class="space-y-4"></div>
+    <div class="bg-[#1a1a1a] rounded-2xl border border-[#2a2a2a] p-5 mb-6">
+      <h2 class="text-lg font-semibold mb-4 text-white">친구들 정보</h2>
+      <div id="friendsList" class="space-y-3"></div>
     </div>
 
-    <div class="bg-[#1a1a1a] rounded-lg border border-[#2a2a2a] p-4">
-      <h2 class="text-lg font-bold mb-3 text-white">내 정보 수정 요청</h2>
-      <p class="text-sm text-[#a0a0a0] mb-3">본인 정보를 수정하고 싶으면 아래에 요청 내용을 작성해 주세요. 운영자가 검토 후 반영합니다.</p>
-      <form name="friend-info-update" method="POST" data-netlify="true" class="space-y-3">
+    <div class="bg-[#1a1a1a] rounded-2xl border border-[#2a2a2a] p-5">
+      <h2 class="text-lg font-semibold mb-1 text-white">내 정보 수정 요청</h2>
+      <p class="text-sm text-[#888] mb-4">본인 정보를 수정하고 싶으면 아래에 적어 주세요. 총무가 확인 후 반영합니다.</p>
+      <form name="friend-info-update" method="POST" data-netlify="true" class="space-y-4">
         <input type="hidden" name="form-name" value="friend-info-update" />
         <div>
-          <label class="block text-sm mb-1">이름</label>
-          <input type="text" name="name" required class="w-full bg-[#111] border border-[#2a2a2a] rounded px-3 py-2 text-white" placeholder="본인 이름">
+          <label class="block text-sm mb-1.5 text-[#ccc]">이름</label>
+          <input type="text" name="name" required class="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-white focus:outline-none focus:border-[#444]" placeholder="본인 이름">
         </div>
         <div>
-          <label class="block text-sm mb-1">수정 요청 내용</label>
-          <textarea name="request" required rows="4" class="w-full bg-[#111] border border-[#2a2a2a] rounded px-3 py-2 text-white" placeholder="예: 주소 변경, 자식 정보 추가, 기타 메모 수정 등"></textarea>
+          <label class="block text-sm mb-1.5 text-[#ccc]">수정 요청 내용</label>
+          <textarea name="request" required rows="3" class="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-white focus:outline-none focus:border-[#444]" placeholder="예: 주소 변경, 자녀 정보 추가 등"></textarea>
         </div>
-        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded">요청 제출</button>
+        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-medium">요청 제출</button>
       </form>
-      <p class="text-xs text-[#a0a0a0] mt-3">※ 제출된 요청은 운영자(총무)가 Netlify 대시보드에서 확인·검토 후 페이지에 반영합니다.</p>
+      <p class="text-xs text-[#555] mt-4">제출된 요청은 총무가 확인한 뒤 페이지에 반영합니다.</p>
     </div>
   </div>
 
