@@ -5,41 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>또라이 계모임 관리</title>
 <script src="https://cdn.tailwindcss.com">
-function submitFriendRequest(e) {
-  e.preventDefault();
-  const form = e.target;
-  const name = form.name.value.trim();
-  const request = form.request.value.trim();
-  if (!name || !request) return false;
-
-  const submissions = JSON.parse(localStorage.getItem('friendRequests') || '[]');
-  submissions.push({ name, request, date: new Date().toLocaleString('ko-KR') });
-  localStorage.setItem('friendRequests', JSON.stringify(submissions));
-
-  const msg = document.getElementById('friend-form-msg');
-  msg.textContent = '요청이 저장되었습니다. 총무에게 별도로 전달해 주세요.';
-  msg.className = 'text-xs text-green-400 mt-4';
-  form.reset();
-  return false;
-}
-
-function submitRulesOpinion(e) {
-  e.preventDefault();
-  const form = e.target;
-  const name = form.name.value.trim() || '익명';
-  const opinion = form.opinion.value.trim();
-  if (!opinion) return false;
-
-  const submissions = JSON.parse(localStorage.getItem('rulesOpinions') || '[]');
-  submissions.push({ name, opinion, date: new Date().toLocaleString('ko-KR') });
-  localStorage.setItem('rulesOpinions', JSON.stringify(submissions));
-
-  const msg = document.getElementById('rules-form-msg');
-  msg.textContent = '의견이 저장되었습니다. 총무에게 별도로 전달해 주세요.';
-  msg.className = 'text-xs text-green-400 mt-4';
-  form.reset();
-  return false;
-}
 
 </script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -128,7 +93,8 @@ function submitRulesOpinion(e) {
     <div class="bg-[#1a1a1a] rounded-2xl border border-[#2a2a2a] p-5">
       <h2 class="text-lg font-semibold mb-1 text-white">내 정보 수정 요청</h2>
       <p class="text-sm text-[#888] mb-4">본인 정보를 수정하고 싶으면 아래에 적어 주세요. 총무가 확인 후 반영합니다.</p>
-      <form id="friend-info-form" class="space-y-4" onsubmit="return submitFriendRequest(event)">
+      <form action="https://formspree.io/f/xljndwoy" method="POST" class="space-y-4">
+        <input type="hidden" name="_subject" value="또라이 계모임 - 정보 수정 요청">
         <div>
           <label class="block text-sm mb-1.5 text-[#ccc]">이름</label>
           <input type="text" name="name" required class="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-white focus:outline-none focus:border-[#444]" placeholder="본인 이름">
@@ -139,7 +105,7 @@ function submitRulesOpinion(e) {
         </div>
         <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-medium">요청 제출</button>
       </form>
-      <p id="friend-form-msg" class="text-xs text-[#555] mt-4"></p>
+      <p class="text-xs text-[#555] mt-4">제출된 요청은 Formspree로 전송되어 총무가 확인합니다.</p>
     </div>
   </div>
 
@@ -154,7 +120,8 @@ function submitRulesOpinion(e) {
     <div class="bg-[#1a1a1a] rounded-xl border border-[#2a2a2a] p-5">
       <h2 class="text-lg font-bold mb-1 text-white">의견 남기기</h2>
       <p class="text-sm text-[#a0a0a0] mb-4">회칙에 대한 의견이나 수정 제안을 자유롭게 적어 주세요.</p>
-      <form id="rules-opinion-form" class="space-y-4" onsubmit="return submitRulesOpinion(event)">
+      <form action="https://formspree.io/f/xljndwoy" method="POST" class="space-y-4">
+        <input type="hidden" name="_subject" value="또라이 계모임 - 회칙 의견">
         <div>
           <label class="block text-sm mb-1.5 text-[#ccc]">이름 <span class="text-[#666]">(선택)</span></label>
           <input type="text" name="name" class="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-white focus:outline-none focus:border-[#444]" placeholder="이름 또는 익명">
@@ -165,7 +132,7 @@ function submitRulesOpinion(e) {
         </div>
         <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-medium">의견 제출</button>
       </form>
-      <p id="rules-form-msg" class="text-xs text-[#666] mt-4"></p>
+      <p class="text-xs text-[#666] mt-4">제출된 의견은 Formspree로 전송되어 총무가 확인합니다.</p>
     </div>
   </div>
 
