@@ -12,6 +12,14 @@
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
   .modal { display: none; position: fixed; z-index: 50; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); }
   .modal-content { background: #1a1a1a; margin: 10% auto; padding: 20px; border: 1px solid #2a2a2a; width: 90%; max-width: 600px; border-radius: 8px; max-height: 70vh; overflow-y: auto; }
+  .modal-content.sms-sheet { margin: 4vh auto; max-width: 640px; max-height: 88vh; }
+  #smsSettingsModal { z-index: 70; }
+  .sms-sheet select option { background: #1a1a1a; color: #fff; }
+  #membersTableWrap .sticky-name { position: sticky; left: 0; z-index: 1; background: #1a1a1a; box-shadow: 1px 0 0 #2a2a2a; }
+  #membersTableWrap thead .sticky-name { background: #111; z-index: 2; }
+  #membersTableWrap tr.row-withdrawn .sticky-name { background: #271515; }
+  #membersTableWrap tr.row-flagged .sticky-name { background: #221b16; }
+  #membersTableWrap tbody tr:hover .sticky-name { background: #222; }
   .close { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
   .close:hover { color: #fff; }
 </style>
@@ -64,16 +72,21 @@
 
   <!-- Members -->
   <div id="members" class="tab-content hidden">
-    <div class="bg-[#1a1a1a] rounded-2xl border border-[#2a2a2a] overflow-hidden">
-      <table class="min-w-full text-sm">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <h2 class="text-lg font-semibold text-white">회원명단</h2>
+      <button type="button" id="openSmsSettingsBtn" class="bg-[#1a1a1a] hover:bg-[#222] border border-[#2a2a2a] text-white text-sm px-3 py-2 rounded-lg whitespace-nowrap">문자 설정</button>
+    </div>
+    <div id="membersTableWrap" class="bg-[#1a1a1a] rounded-2xl border border-[#2a2a2a] overflow-x-auto">
+      <table class="min-w-[760px] w-full text-sm">
         <thead class="bg-[#111] text-[#ccc]">
           <tr>
-            <th class="px-4 py-3 text-left font-medium">성명</th>
+            <th class="px-4 py-3 text-left font-medium sticky-name">성명</th>
             <th class="px-4 py-3 text-left font-medium">비고</th>
             <th class="px-4 py-3 text-right font-medium">2024</th>
             <th class="px-4 py-3 text-right font-medium">2025</th>
             <th class="px-4 py-3 text-right font-medium">2026</th>
             <th class="px-4 py-3 text-left font-medium">상태</th>
+            <th class="px-4 py-3 text-center font-medium whitespace-nowrap">문자 발송</th>
           </tr>
         </thead>
         <tbody id="memberTable" class="divide-y divide-[#2a2a2a]"></tbody>
@@ -213,6 +226,80 @@
     <span class="close" onclick="closeModal()">&times;</span>
     <h3 id="modalTitle" class="text-lg font-bold mb-3 text-white"></h3>
     <div id="modalBody" class="text-sm space-y-1"></div>
+  </div>
+</div>
+
+<div id="smsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="smsModalTitle">
+  <div class="modal-content sms-sheet">
+    <span class="close" onclick="closeSmsModal()" aria-label="닫기">&times;</span>
+    <h3 id="smsModalTitle" class="text-lg font-bold mb-1 text-white">회비 안내 문자</h3>
+    <p id="smsCalcSummary" class="text-sm text-[#aaa] mb-4"></p>
+    <div class="flex flex-wrap gap-3 mb-2">
+      <label class="text-sm text-[#ccc] flex flex-col gap-1" for="smsYear">기준 연도
+        <input id="smsYear" type="number" inputmode="numeric" min="2000" max="2100" class="bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-white w-28 focus:outline-none focus:border-[#444]">
+      </label>
+      <label class="text-sm text-[#ccc] flex flex-col gap-1" for="smsMonth">기준 월
+        <select id="smsMonth" class="bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-white w-28 focus:outline-none focus:border-[#444]">
+          <option value="1">1월</option>
+          <option value="2">2월</option>
+          <option value="3">3월</option>
+          <option value="4">4월</option>
+          <option value="5">5월</option>
+          <option value="6">6월</option>
+          <option value="7">7월</option>
+          <option value="8">8월</option>
+          <option value="9">9월</option>
+          <option value="10">10월</option>
+          <option value="11">11월</option>
+          <option value="12">12월</option>
+        </select>
+      </label>
+    </div>
+    <p class="text-xs text-[#666] mb-3">기준 연월을 바꾸면 회비와 문구가 다시 계산됩니다.</p>
+    <div id="smsBankPrompt" class="hidden mb-3 text-sm bg-yellow-950/40 border border-yellow-900/60 text-yellow-100 rounded-lg px-3 py-2.5">
+      계좌 정보가 아직 저장되지 않았습니다.
+      <button type="button" onclick="openSmsSettings()" class="text-blue-400 underline underline-offset-2">문자 설정</button>에서 은행명과 계좌번호를 입력해 주세요.
+    </div>
+    <p id="smsPhoneHint" class="text-xs text-[#888] mb-2"></p>
+    <textarea id="smsBody" rows="14" class="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-white text-sm leading-relaxed focus:outline-none focus:border-blue-500"></textarea>
+    <div class="flex flex-wrap gap-2 mt-4">
+      <button type="button" id="smsOpenBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-lg font-medium text-sm">문자 앱 열기</button>
+      <button type="button" id="smsCopyBtn" class="bg-[#222] hover:bg-[#2a2a2a] border border-[#3a3a3a] text-white px-4 py-2.5 rounded-lg font-medium text-sm">내용 복사</button>
+    </div>
+    <p id="smsCopyNote" class="hidden text-sm mt-2"></p>
+    <p class="text-xs text-[#555] mt-3">휴대폰에서는 문자 앱이 열립니다. 저장된 번호가 없으면 받는 사람을 직접 고르면 됩니다.</p>
+  </div>
+</div>
+
+<div id="smsSettingsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="smsSettingsTitle">
+  <div class="modal-content sms-sheet">
+    <span class="close" onclick="closeSmsSettings()" aria-label="닫기">&times;</span>
+    <h3 id="smsSettingsTitle" class="text-lg font-bold text-white mb-1">문자 설정</h3>
+    <p class="text-xs text-[#777] mb-4">은행 계좌와 전화번호는 이 브라우저에만 저장됩니다. 서버로 전송되거나 소스에 기록되지 않습니다.</p>
+    <form id="smsSettingsForm" class="space-y-4" autocomplete="off">
+      <div>
+        <label for="smsBankName" class="block text-sm mb-1.5 text-[#ccc]">은행명</label>
+        <input id="smsBankName" type="text" class="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-white focus:outline-none focus:border-[#444]" placeholder="은행명" autocomplete="off">
+      </div>
+      <div>
+        <label for="smsAccountNumber" class="block text-sm mb-1.5 text-[#ccc]">계좌번호</label>
+        <input id="smsAccountNumber" type="text" class="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-white focus:outline-none focus:border-[#444]" placeholder="계좌번호" autocomplete="off">
+      </div>
+      <div>
+        <label for="smsAccountHolder" class="block text-sm mb-1.5 text-[#ccc]">예금주</label>
+        <input id="smsAccountHolder" type="text" value="안봉식" class="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-white focus:outline-none focus:border-[#444]" autocomplete="off">
+      </div>
+      <div>
+        <div class="text-sm text-[#ccc] mb-1">회원 전화번호 <span class="text-[#666]">(선택)</span></div>
+        <p class="text-xs text-[#666] mb-2">저장해 두면 문자 앱에 받는 번호가 미리 채워집니다. 비워 두어도 발송은 됩니다.</p>
+        <div id="smsPhoneList" class="space-y-2 max-h-52 overflow-y-auto pr-1"></div>
+      </div>
+      <p id="smsSettingsSaved" class="hidden text-sm text-green-400"></p>
+      <div class="flex flex-wrap gap-2">
+        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-lg text-sm font-medium">저장</button>
+        <button type="button" onclick="closeSmsSettings()" class="bg-[#222] hover:bg-[#2a2a2a] border border-[#3a3a3a] text-white px-4 py-2.5 rounded-lg text-sm">닫기</button>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -361,21 +448,402 @@ function showTab(id) {
   }
 }
 
+// members row: [성명, 비고, 2024, 2025, 2026, 상태]
+const DUE_YEARS = [2024, 2025, 2026];
+const FULL_DUES = 240000;
+const PAID_THRESHOLD = 200000;
+const SMS_STORAGE_KEY = 'ttoraiSmsSettings';
+const DEFAULT_ACCOUNT_HOLDER = '안봉식';
+let smsTargetName = null;
+let smsCopyTimer = null;
+
+function won(n) {
+  return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+function periodForMonth(month) {
+  const m = Number(month);
+  if (m <= 1) return { amount: 200000, label: '1월 내 할인' };
+  if (m <= 3) return { amount: 210000, label: '1분기 할인' };
+  if (m <= 6) return { amount: 220000, label: '2분기 할인' };
+  if (m <= 9) return { amount: 230000, label: '3분기 할인' };
+  return { amount: 240000, label: '4분기 정가' };
+}
+
+function parseDueCell(raw) {
+  if (raw == null) return { kind: 'missing' };
+  const text = String(raw).trim();
+  if (text === '') return { kind: 'empty' };
+  const normalized = text.replace(/,/g, '').replace(/원/g, '');
+  if (!/^-?\d+$/.test(normalized)) return { kind: 'na' };
+  return { kind: 'amount', value: parseInt(normalized, 10) };
+}
+
+function memberIsExemptOrWithdrawn(m) {
+  const note = String(m[1] || '');
+  const status = String(m[5] || '');
+  return note.includes('면제') || note.includes('탈퇴') || status.includes('탈퇴');
+}
+
+// 제3조: 기준 연도의 당해 회비는 구간 할인가. 이전 연도 공란은 정가 240,000원.
+// 200,000원 이상은 조기납부 할인이 적용된 완납. 그 미만은 정가에서 기납부액을 뺀 잔액.
+function dueForYear(member, year, refMonth, isReference) {
+  const period = periodForMonth(refMonth);
+  const idx = DUE_YEARS.indexOf(year);
+  if (idx === -1) {
+    if (!isReference) return null;
+    return { show: true, amount: period.amount, label: period.label, partial: false, paid: 0 };
+  }
+  const cell = parseDueCell(member[2 + idx]);
+  if (cell.kind === 'na' || cell.kind === 'missing') {
+    return { show: false, amount: 0, label: period.label, partial: false, paid: 0 };
+  }
+  if (cell.kind === 'amount' && cell.value >= PAID_THRESHOLD) {
+    return { show: false, amount: 0, label: period.label, partial: false, paid: cell.value };
+  }
+  const paid = cell.kind === 'amount' ? Math.max(0, cell.value) : 0;
+  if (isReference) {
+    const amount = Math.max(0, period.amount - paid);
+    return { show: amount > 0, amount, label: period.label, partial: paid > 0, paid };
+  }
+  const unpaid = FULL_DUES - paid;
+  return { show: unpaid > 0, amount: unpaid, partial: paid > 0, paid, label: '' };
+}
+
+function memberSmsEligible(m) {
+  if (memberIsExemptOrWithdrawn(m)) return false;
+  const nowYear = new Date().getFullYear();
+  return DUE_YEARS.some((year, i) => {
+    if (year > nowYear) return false;
+    const cell = parseDueCell(m[2 + i]);
+    if (cell.kind === 'empty') return true;
+    return cell.kind === 'amount' && cell.value < PAID_THRESHOLD;
+  });
+}
+
+function collectUnpaid(member, refYear, refMonth) {
+  const current = dueForYear(member, refYear, refMonth, true);
+  const priors = [];
+  DUE_YEARS.forEach(year => {
+    if (year >= refYear) return;
+    const item = dueForYear(member, year, refMonth, false);
+    if (item && item.show) priors.push({ year, unpaid: item.amount, partial: item.partial, paid: item.paid });
+  });
+  const total = (current && current.show ? current.amount : 0) + priors.reduce((sum, p) => sum + p.unpaid, 0);
+  return { current, priors, total };
+}
+
+function loadSmsSettings() {
+  const fallback = { bankName: '', accountNumber: '', accountHolder: DEFAULT_ACCOUNT_HOLDER, phones: {} };
+  try {
+    const raw = JSON.parse(localStorage.getItem(SMS_STORAGE_KEY) || '{}');
+    const phones = raw.phones && typeof raw.phones === 'object' ? raw.phones : {};
+    return {
+      bankName: typeof raw.bankName === 'string' ? raw.bankName : '',
+      accountNumber: typeof raw.accountNumber === 'string' ? raw.accountNumber : '',
+      accountHolder: (typeof raw.accountHolder === 'string' && raw.accountHolder.trim()) ? raw.accountHolder.trim() : DEFAULT_ACCOUNT_HOLDER,
+      phones
+    };
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function accountLine(settings) {
+  const holder = (settings.accountHolder || '').trim() || DEFAULT_ACCOUNT_HOLDER;
+  const bank = (settings.bankName || '').trim() || '(은행명)';
+  const account = (settings.accountNumber || '').trim() || '(계좌번호)';
+  return bank + ' ' + account + ' (예금주: ' + holder + ')';
+}
+
+function bankInfoMissing(settings) {
+  return !(settings.bankName || '').trim() || !(settings.accountNumber || '').trim();
+}
+
+function buildDuesMessage(member, refYear, refMonth, settings) {
+  const name = member[0];
+  const { current, priors, total } = collectUnpaid(member, refYear, refMonth);
+  const lines = [
+    '[또라이 계모임 회비 납부 안내]',
+    '안녕하세요, ' + name + '님.',
+    '또라이 계모임 총무 안봉식입니다.',
+    '',
+    refYear + '년 ' + refMonth + '월 기준 회비 미납 내역을 안내드립니다.',
+    '',
+    '■ 미납 내역'
+  ];
+  if (current && current.show) {
+    const segment = current.partial
+      ? current.label + ', 기납부 ' + won(current.paid) + '원, 잔액'
+      : current.label;
+    lines.push('· ' + refYear + '년 회비 (' + segment + '): ' + won(current.amount) + '원');
+  }
+  priors.forEach(p => {
+    const tag = p.partial ? (p.year + ' · 기납부 ' + won(p.paid) + '원, 잔액') : String(p.year);
+    lines.push('· 이전 연도 미납 (' + tag + '): ' + won(p.unpaid) + '원');
+  });
+  if ((!current || !current.show) && priors.length === 0) {
+    lines.push('· 해당 기준 연월에 미납된 회비가 없습니다.');
+  }
+  lines.push('· 총 납부 금액: ' + won(total) + '원');
+  lines.push(
+    '',
+    '■ 기간별 회비 안내 (연간 240,000원)',
+    '· 1월 내 납부: 200,000원 (40,000원 할인)',
+    '· 1분기 (2~3월): 210,000원 (30,000원 할인)',
+    '· 2분기 (4~6월): 220,000원 (20,000원 할인)',
+    '· 3분기 (7~9월): 230,000원 (10,000원 할인)',
+    '· 4분기 (10~12월): 240,000원 (정가)',
+    '',
+    '■ 입금 계좌',
+    accountLine(settings),
+    '',
+    '■ 회비 현황 확인',
+    'https://ttorai-club.vongvongs.workers.dev/',
+    '',
+    '이미 납부하셨으나 누락된 경우 총무에게 말씀해 주시면 확인 후 반영하겠습니다.',
+    '감사합니다.'
+  );
+  return lines.join('\n');
+}
+
+function findMember(name) {
+  return members.find(m => m[0] === name) || null;
+}
+
+function digitsPhone(phone) {
+  return String(phone || '').replace(/[^\d+]/g, '');
+}
+
+function isIosDevice() {
+  const ua = navigator.userAgent || '';
+  if (/iPhone|iPad|iPod/i.test(ua)) return true;
+  return navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+}
+
+function buildSmsHrefFor(phone, body, ios) {
+  const num = digitsPhone(phone);
+  const encoded = encodeURIComponent(body || '');
+  const sep = ios ? '&' : '?';
+  return 'sms:' + num + sep + 'body=' + encoded;
+}
+
+function buildSmsHref(phone, body) {
+  return buildSmsHrefFor(phone, body, isIosDevice());
+}
+
+function readRefPeriod() {
+  const year = parseInt(document.getElementById('smsYear').value, 10);
+  const month = parseInt(document.getElementById('smsMonth').value, 10);
+  if (!Number.isFinite(year) || year < 2000 || year > 2100) return null;
+  if (!Number.isFinite(month) || month < 1 || month > 12) return null;
+  return { year, month };
+}
+
+function updateSmsOpenLink() {
+  const btn = document.getElementById('smsOpenBtn');
+  if (!btn) return;
+  const settings = loadSmsSettings();
+  const phone = (settings.phones && smsTargetName && settings.phones[smsTargetName]) || '';
+  const body = document.getElementById('smsBody').value;
+  btn.dataset.smsHref = buildSmsHref(phone, body);
+}
+
+function resetSmsCopyUi() {
+  clearTimeout(smsCopyTimer);
+  const btn = document.getElementById('smsCopyBtn');
+  const note = document.getElementById('smsCopyNote');
+  if (!btn || !note) return;
+  btn.textContent = '내용 복사';
+  btn.classList.remove('bg-green-600', 'border-green-600');
+  btn.classList.add('bg-[#222]', 'hover:bg-[#2a2a2a]', 'border-[#3a3a3a]');
+  note.classList.add('hidden');
+}
+
+function refreshSmsPreview() {
+  resetSmsCopyUi();
+  const member = findMember(smsTargetName);
+  const period = readRefPeriod();
+  if (!member || !period) return;
+  const settings = loadSmsSettings();
+  const { current, priors, total } = collectUnpaid(member, period.year, period.month);
+  const parts = [];
+  if (current && current.show) parts.push('당해 ' + won(current.amount) + '원');
+  if (priors.length) parts.push('이전 미납 ' + won(priors.reduce((s, p) => s + p.unpaid, 0)) + '원');
+  document.getElementById('smsModalTitle').textContent = member[0] + '님 회비 안내 문자';
+  document.getElementById('smsCalcSummary').textContent = parts.length
+    ? (period.year + '년 ' + period.month + '월 · ' + parts.join(' + ') + ' = 총 ' + won(total) + '원')
+    : (period.year + '년 ' + period.month + '월 · 미납 회비가 없습니다.');
+  document.getElementById('smsBankPrompt').classList.toggle('hidden', !bankInfoMissing(settings));
+  const phone = (settings.phones && settings.phones[member[0]]) || '';
+  document.getElementById('smsPhoneHint').textContent = phone
+    ? ('수신 번호: ' + phone)
+    : '저장된 전화번호가 없습니다. 문자 앱에서 받는 사람을 선택하면 됩니다.';
+  document.getElementById('smsBody').value = buildDuesMessage(member, period.year, period.month, settings);
+  updateSmsOpenLink();
+}
+
+function openSmsModal(name) {
+  smsTargetName = name;
+  const now = new Date();
+  document.getElementById('smsYear').value = now.getFullYear();
+  document.getElementById('smsMonth').value = String(now.getMonth() + 1);
+  document.getElementById('smsCopyNote').classList.add('hidden');
+  refreshSmsPreview();
+  document.getElementById('smsModal').style.display = 'block';
+}
+
+function closeSmsModal() {
+  document.getElementById('smsModal').style.display = 'none';
+}
+
+function renderSmsPhoneFields(phones) {
+  const list = document.getElementById('smsPhoneList');
+  list.replaceChildren();
+  members.forEach((m, index) => {
+    if (String(m[1] || '').includes('탈퇴') || String(m[5] || '').includes('탈퇴')) return;
+    const row = document.createElement('div');
+    row.className = 'flex items-center gap-2';
+    const label = document.createElement('label');
+    const inputId = 'smsPhoneField' + index;
+    label.htmlFor = inputId;
+    label.className = 'w-20 shrink-0 text-sm text-[#ccc]';
+    label.textContent = m[0];
+    const input = document.createElement('input');
+    input.id = inputId;
+    input.type = 'tel';
+    input.inputMode = 'tel';
+    input.placeholder = '010-0000-0000';
+    input.autocomplete = 'off';
+    input.dataset.phoneFor = m[0];
+    input.value = phones[m[0]] || '';
+    input.className = 'flex-1 min-w-0 bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#444]';
+    row.appendChild(label);
+    row.appendChild(input);
+    list.appendChild(row);
+  });
+}
+
+function openSmsSettings() {
+  const settings = loadSmsSettings();
+  document.getElementById('smsBankName').value = settings.bankName;
+  document.getElementById('smsAccountNumber').value = settings.accountNumber;
+  document.getElementById('smsAccountHolder').value = settings.accountHolder || DEFAULT_ACCOUNT_HOLDER;
+  renderSmsPhoneFields(settings.phones || {});
+  document.getElementById('smsSettingsSaved').classList.add('hidden');
+  document.getElementById('smsSettingsModal').style.display = 'block';
+}
+
+function closeSmsSettings() {
+  document.getElementById('smsSettingsModal').style.display = 'none';
+}
+
+function saveSmsSettings(event) {
+  event.preventDefault();
+  const phones = {};
+  document.querySelectorAll('[data-phone-for]').forEach(input => {
+    const name = input.dataset.phoneFor;
+    const value = input.value.trim();
+    if (name && value) phones[name] = value;
+  });
+  const holder = document.getElementById('smsAccountHolder').value.trim() || DEFAULT_ACCOUNT_HOLDER;
+  const data = {
+    bankName: document.getElementById('smsBankName').value.trim(),
+    accountNumber: document.getElementById('smsAccountNumber').value.trim(),
+    accountHolder: holder,
+    phones
+  };
+  localStorage.setItem(SMS_STORAGE_KEY, JSON.stringify(data));
+  const note = document.getElementById('smsSettingsSaved');
+  const previewOpen = document.getElementById('smsModal').style.display === 'block';
+  note.textContent = previewOpen
+    ? '저장했습니다. 문자 미리보기에 반영했습니다.'
+    : '저장했습니다. 이 브라우저에만 보관됩니다.';
+  note.classList.remove('hidden');
+  if (previewOpen) refreshSmsPreview();
+}
+
+function markSmsCopied(ok) {
+  const btn = document.getElementById('smsCopyBtn');
+  const note = document.getElementById('smsCopyNote');
+  btn.textContent = ok ? '복사됨' : '복사 실패';
+  btn.classList.remove('bg-[#222]', 'hover:bg-[#2a2a2a]', 'border-[#3a3a3a]', 'bg-green-600', 'border-green-600');
+  if (ok) btn.classList.add('bg-green-600', 'border-green-600');
+  else btn.classList.add('bg-[#222]', 'hover:bg-[#2a2a2a]', 'border-[#3a3a3a]');
+  note.classList.remove('hidden', 'text-green-400', 'text-red-400');
+  note.textContent = ok
+    ? '내용을 클립보드에 복사했습니다.'
+    : '복사하지 못했습니다. 문구를 길게 눌러 직접 복사해 주세요.';
+  note.classList.add(ok ? 'text-green-400' : 'text-red-400');
+  clearTimeout(smsCopyTimer);
+  smsCopyTimer = setTimeout(() => {
+    btn.textContent = '내용 복사';
+    btn.classList.remove('bg-green-600', 'border-green-600');
+    btn.classList.add('bg-[#222]', 'hover:bg-[#2a2a2a]', 'border-[#3a3a3a]');
+    note.classList.add('hidden');
+  }, 1800);
+}
+
+async function copySmsBody() {
+  const text = document.getElementById('smsBody').value;
+  let ok = false;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    }
+  } catch (e) {
+    ok = false;
+  }
+  if (!ok) {
+    const area = document.getElementById('smsBody');
+    area.focus();
+    area.select();
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  }
+  markSmsCopied(ok);
+}
+
 // Populate members
 const mt = document.getElementById('memberTable');
 members.forEach(m => {
   const tr = document.createElement('tr');
+  tr.dataset.member = m[0];
   tr.className = 'border-b border-[#2a2a2a] hover:bg-[#222]';
-  if (m[5].includes('탈퇴')) tr.className += ' bg-red-950/30';
-  if (m[5].includes('기타')) tr.className += ' bg-yellow-950/20';
+  if (m[5].includes('탈퇴')) tr.className += ' bg-red-950/30 row-withdrawn';
+  if (m[5].includes('기타')) tr.className += ' bg-yellow-950/20 row-flagged';
   m.forEach((cell, i) => {
     const td = document.createElement('td');
-    td.className = 'px-3 py-2';
+    td.className = 'px-3 py-2' + (i === 0 ? ' sticky-name' : '');
     // 활동 상태는 빈칸으로 표시
     td.textContent = (i === 5 && cell === '활동') ? '' : cell;
     tr.appendChild(td);
   });
+  const action = document.createElement('td');
+  action.className = 'px-3 py-2 text-center whitespace-nowrap';
+  if (memberSmsEligible(m)) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.dataset.member = m[0];
+    btn.className = 'text-xs bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded whitespace-nowrap';
+    btn.textContent = '문자 발송';
+    btn.setAttribute('aria-label', m[0] + ' 회비 안내 문자 발송');
+    btn.addEventListener('click', () => openSmsModal(m[0]));
+    action.appendChild(btn);
+  }
+  tr.appendChild(action);
   mt.appendChild(tr);
+});
+
+document.getElementById('openSmsSettingsBtn').addEventListener('click', openSmsSettings);
+document.getElementById('smsYear').addEventListener('input', refreshSmsPreview);
+document.getElementById('smsMonth').addEventListener('change', refreshSmsPreview);
+document.getElementById('smsBody').addEventListener('input', updateSmsOpenLink);
+document.getElementById('smsSettingsForm').addEventListener('submit', saveSmsSettings);
+document.getElementById('smsCopyBtn').addEventListener('click', copySmsBody);
+document.getElementById('smsOpenBtn').addEventListener('click', () => {
+  const href = document.getElementById('smsOpenBtn').dataset.smsHref;
+  if (href) window.location.href = href;
 });
 
 // Populate friends
@@ -678,9 +1146,21 @@ function timingClick() {
 }
 
 window.onclick = function(event) {
-  const modal = document.getElementById('detailModal');
-  if (event.target === modal) closeModal();
-}
+  if (event.target && event.target.classList && event.target.classList.contains('modal')) {
+    event.target.style.display = 'none';
+  }
+};
+
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  const settings = document.getElementById('smsSettingsModal');
+  const sms = document.getElementById('smsModal');
+  if (settings && settings.style.display === 'block') {
+    closeSmsSettings();
+    return;
+  }
+  if (sms && sms.style.display === 'block') closeSmsModal();
+});
 </script>
 </body>
 </html>
