@@ -14,12 +14,15 @@
   .modal-content { background: #1a1a1a; margin: 10% auto; padding: 20px; border: 1px solid #2a2a2a; width: 90%; max-width: 600px; border-radius: 8px; max-height: 70vh; overflow-y: auto; }
   .modal-content.sms-sheet { margin: 4vh auto; max-width: 640px; max-height: 88vh; }
   #smsSettingsModal { z-index: 70; }
+  #treasurerModal { z-index: 80; }
+  #treasurerModal .modal-content { max-width: 380px; }
   .sms-sheet select option { background: #1a1a1a; color: #fff; }
   #membersTableWrap .sticky-name { position: sticky; left: 0; z-index: 1; background: #1a1a1a; box-shadow: 1px 0 0 #2a2a2a; }
   #membersTableWrap thead .sticky-name { background: #111; z-index: 2; }
   #membersTableWrap tr.row-withdrawn .sticky-name { background: #271515; }
   #membersTableWrap tr.row-flagged .sticky-name { background: #221b16; }
   #membersTableWrap tbody tr:hover .sticky-name { background: #222; }
+  .hidden { display: none; }
   .close { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
   .close:hover { color: #fff; }
 </style>
@@ -74,10 +77,13 @@
   <div id="members" class="tab-content hidden">
     <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
       <h2 class="text-lg font-semibold text-white">회원명단</h2>
-      <button type="button" id="openSmsSettingsBtn" class="bg-[#1a1a1a] hover:bg-[#222] border border-[#2a2a2a] text-white text-sm px-3 py-2 rounded-lg whitespace-nowrap">문자 설정</button>
+      <div class="flex items-center gap-2">
+        <button type="button" id="openSmsSettingsBtn" class="hidden bg-[#1a1a1a] hover:bg-[#222] border border-[#2a2a2a] text-white text-sm px-3 py-2 rounded-lg whitespace-nowrap">문자 설정</button>
+        <button type="button" id="treasurerLockBtn" class="hidden text-xs text-[#777] hover:text-[#ccc] px-2 py-2 whitespace-nowrap">총무 잠금</button>
+      </div>
     </div>
     <div id="membersTableWrap" class="bg-[#1a1a1a] rounded-2xl border border-[#2a2a2a] overflow-x-auto">
-      <table class="min-w-[760px] w-full text-sm">
+      <table id="membersTable" class="min-w-[760px] w-full text-sm">
         <thead class="bg-[#111] text-[#ccc]">
           <tr>
             <th class="px-4 py-3 text-left font-medium sticky-name">성명</th>
@@ -86,14 +92,19 @@
             <th class="px-4 py-3 text-right font-medium">2025</th>
             <th class="px-4 py-3 text-right font-medium">2026</th>
             <th class="px-4 py-3 text-left font-medium">상태</th>
-            <th class="px-4 py-3 text-center font-medium whitespace-nowrap">문자 발송</th>
+            <th id="smsColHead" class="hidden px-4 py-3 text-center font-medium whitespace-nowrap">문자 발송</th>
           </tr>
         </thead>
         <tbody id="memberTable" class="divide-y divide-[#2a2a2a]"></tbody>
       </table>
     </div>
-    <p class="text-xs text-[#666] mt-4">활동 회원은 상태가 비어 있습니다. 탈퇴와 미납만 표시됩니다.</p>
-    <p class="text-xs text-[#555] mt-1">납부 내역은 통장 기록 기준이며 실제와 다를 수 있습니다. 정정이 필요하면 총무에게 증빙을 제출해 주세요.</p>
+    <div class="mt-4 flex items-start justify-between gap-4">
+      <div class="min-w-0">
+        <p class="text-xs text-[#666]">활동 회원은 상태가 비어 있습니다. 탈퇴와 미납만 표시됩니다.</p>
+        <p class="text-xs text-[#555] mt-1">납부 내역은 통장 기록 기준이며 실제와 다를 수 있습니다. 정정이 필요하면 총무에게 증빙을 제출해 주세요.</p>
+      </div>
+      <button type="button" id="treasurerUnlockBtn" class="shrink-0 text-xs text-[#555] hover:text-[#999] mt-0.5">총무</button>
+    </div>
   </div>
 
   <!-- Friends Info -->
@@ -303,6 +314,20 @@
   </div>
 </div>
 
+<div id="treasurerModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="treasurerModalTitle">
+  <div class="modal-content">
+    <span class="close" onclick="closeTreasurerModal()" aria-label="닫기">&times;</span>
+    <h3 id="treasurerModalTitle" class="text-lg font-bold mb-1 text-white">총무 모드</h3>
+    <p class="text-sm text-[#888] mb-4">PIN을 입력하면 문자 발송을 사용할 수 있습니다.</p>
+    <form id="treasurerPinForm" class="space-y-3" autocomplete="off">
+      <label for="treasurerPin" class="block text-sm text-[#ccc]">PIN</label>
+      <input id="treasurerPin" type="password" inputmode="numeric" autocomplete="off" enterkeyhint="done" class="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-white tracking-widest focus:outline-none focus:border-[#444]">
+      <p id="treasurerPinError" class="hidden text-sm text-red-400" role="alert"></p>
+      <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-lg font-medium text-sm">확인</button>
+    </form>
+  </div>
+</div>
+
 <script>
 const members = [
   ["안봉식","총무(면제)","-","-","-","활동"],
@@ -454,6 +479,9 @@ const FULL_DUES = 240000;
 const PAID_THRESHOLD = 200000;
 const SMS_STORAGE_KEY = 'ttoraiSmsSettings';
 const DEFAULT_ACCOUNT_HOLDER = '안봉식';
+const ADMIN_AUTH_KEY = 'ttorai_admin_auth_v1';
+const ADMIN_PIN_PREFIX = 'ttorai-club-admin-v1:';
+const ADMIN_PIN_HASH = '44c061c4260854a7aed8f0c892eef937c3daf53fdd2d3afeda7315e5c25478d8';
 let smsTargetName = null;
 let smsCopyTimer = null;
 
@@ -684,6 +712,7 @@ function refreshSmsPreview() {
 }
 
 function openSmsModal(name) {
+  if (!isTreasurerUnlocked()) return;
   smsTargetName = name;
   const now = new Date();
   document.getElementById('smsYear').value = now.getFullYear();
@@ -725,6 +754,7 @@ function renderSmsPhoneFields(phones) {
 }
 
 function openSmsSettings() {
+  if (!isTreasurerUnlocked()) return;
   const settings = loadSmsSettings();
   document.getElementById('smsBankName').value = settings.bankName;
   document.getElementById('smsAccountNumber').value = settings.accountNumber;
@@ -804,37 +834,182 @@ async function copySmsBody() {
   markSmsCopied(ok);
 }
 
-// Populate members
-const mt = document.getElementById('memberTable');
-members.forEach(m => {
-  const tr = document.createElement('tr');
-  tr.dataset.member = m[0];
-  tr.className = 'border-b border-[#2a2a2a] hover:bg-[#222]';
-  if (m[5].includes('탈퇴')) tr.className += ' bg-red-950/30 row-withdrawn';
-  if (m[5].includes('기타')) tr.className += ' bg-yellow-950/20 row-flagged';
-  m.forEach((cell, i) => {
-    const td = document.createElement('td');
-    td.className = 'px-3 py-2' + (i === 0 ? ' sticky-name' : '');
-    // 활동 상태는 빈칸으로 표시
-    td.textContent = (i === 5 && cell === '활동') ? '' : cell;
-    tr.appendChild(td);
-  });
-  const action = document.createElement('td');
-  action.className = 'px-3 py-2 text-center whitespace-nowrap';
-  if (memberSmsEligible(m)) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.dataset.member = m[0];
-    btn.className = 'text-xs bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded whitespace-nowrap';
-    btn.textContent = '문자 발송';
-    btn.setAttribute('aria-label', m[0] + ' 회비 안내 문자 발송');
-    btn.addEventListener('click', () => openSmsModal(m[0]));
-    action.appendChild(btn);
+function isTreasurerUnlocked() {
+  try {
+    return localStorage.getItem(ADMIN_AUTH_KEY) === ADMIN_PIN_HASH;
+  } catch (e) {
+    return false;
   }
-  tr.appendChild(action);
-  mt.appendChild(tr);
-});
+}
 
+function bytesToHex(buffer) {
+  const bytes = buffer instanceof ArrayBuffer ? new Uint8Array(buffer) : buffer;
+  let hex = '';
+  for (let i = 0; i < bytes.length; i++) hex += bytes[i].toString(16).padStart(2, '0');
+  return hex;
+}
+
+function rotr32(n, x) {
+  return ((x >>> n) | (x << (32 - n))) >>> 0;
+}
+
+// crypto.subtle is missing on http:// and file:// pages. Same digest, no PIN in source.
+function sha256HexFallback(input) {
+  const bytes = input instanceof Uint8Array ? input : new TextEncoder().encode(String(input));
+  const K = new Uint32Array([
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ]);
+  const bitLen = bytes.length * 8;
+  const paddedLen = (bytes.length + 9 + 63) & ~63;
+  const padded = new Uint8Array(paddedLen);
+  padded.set(bytes);
+  padded[bytes.length] = 0x80;
+  const view = new DataView(padded.buffer);
+  view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+  view.setUint32(paddedLen - 4, bitLen >>> 0, false);
+
+  let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+  let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+  const w = new Uint32Array(64);
+
+  for (let i = 0; i < paddedLen; i += 64) {
+    for (let t = 0; t < 16; t++) w[t] = view.getUint32(i + t * 4, false);
+    for (let t = 16; t < 64; t++) {
+      const s0 = rotr32(7, w[t - 15]) ^ rotr32(18, w[t - 15]) ^ (w[t - 15] >>> 3);
+      const s1 = rotr32(17, w[t - 2]) ^ rotr32(19, w[t - 2]) ^ (w[t - 2] >>> 10);
+      w[t] = (w[t - 16] + s0 + w[t - 7] + s1) >>> 0;
+    }
+    let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+    for (let t = 0; t < 64; t++) {
+      const S1 = rotr32(6, e) ^ rotr32(11, e) ^ rotr32(25, e);
+      const ch = ((e & f) ^ (~e & g)) >>> 0;
+      const temp1 = (h + S1 + ch + K[t] + w[t]) >>> 0;
+      const S0 = rotr32(2, a) ^ rotr32(13, a) ^ rotr32(22, a);
+      const maj = ((a & b) ^ (a & c) ^ (b & c)) >>> 0;
+      const temp2 = (S0 + maj) >>> 0;
+      h = g; g = f; f = e; e = (d + temp1) >>> 0; d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+    }
+    h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+    h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+  }
+  return [h0, h1, h2, h3, h4, h5, h6, h7].map(v => (v >>> 0).toString(16).padStart(8, '0')).join('');
+}
+
+async function sha256Hex(text) {
+  const bytes = new TextEncoder().encode(String(text));
+  if (globalThis.crypto && crypto.subtle && typeof crypto.subtle.digest === 'function') {
+    try {
+      const buf = await crypto.subtle.digest('SHA-256', bytes);
+      return bytesToHex(buf);
+    } catch (e) {
+      /* file:// and plain http do not expose subtle */
+    }
+  }
+  return sha256HexFallback(bytes);
+}
+
+function renderMembers() {
+  const unlocked = isTreasurerUnlocked();
+  document.getElementById('smsColHead').classList.toggle('hidden', !unlocked);
+  document.getElementById('openSmsSettingsBtn').classList.toggle('hidden', !unlocked);
+  document.getElementById('treasurerLockBtn').classList.toggle('hidden', !unlocked);
+  document.getElementById('treasurerUnlockBtn').classList.toggle('hidden', unlocked);
+  document.getElementById('membersTable').classList.toggle('min-w-[760px]', unlocked);
+
+  const mt = document.getElementById('memberTable');
+  mt.replaceChildren();
+  members.forEach(m => {
+    const tr = document.createElement('tr');
+    tr.dataset.member = m[0];
+    tr.className = 'border-b border-[#2a2a2a] hover:bg-[#222]';
+    if (m[5].includes('탈퇴')) tr.className += ' bg-red-950/30 row-withdrawn';
+    if (m[5].includes('기타')) tr.className += ' bg-yellow-950/20 row-flagged';
+    m.forEach((cell, i) => {
+      const td = document.createElement('td');
+      td.className = 'px-3 py-2' + (i === 0 ? ' sticky-name' : '');
+      // 활동 상태는 빈칸으로 표시
+      td.textContent = (i === 5 && cell === '활동') ? '' : cell;
+      tr.appendChild(td);
+    });
+    if (unlocked) {
+      const action = document.createElement('td');
+      action.className = 'sms-col px-3 py-2 text-center whitespace-nowrap';
+      if (memberSmsEligible(m)) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.member = m[0];
+        btn.className = 'text-xs bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded whitespace-nowrap';
+        btn.textContent = '문자 발송';
+        btn.setAttribute('aria-label', m[0] + ' 회비 안내 문자 발송');
+        btn.addEventListener('click', () => openSmsModal(m[0]));
+        action.appendChild(btn);
+      }
+      tr.appendChild(action);
+    }
+    mt.appendChild(tr);
+  });
+}
+
+function openTreasurerModal() {
+  if (isTreasurerUnlocked()) return;
+  const input = document.getElementById('treasurerPin');
+  const err = document.getElementById('treasurerPinError');
+  input.value = '';
+  err.textContent = '';
+  err.classList.add('hidden');
+  document.getElementById('treasurerModal').style.display = 'block';
+  input.focus();
+}
+
+function closeTreasurerModal() {
+  document.getElementById('treasurerModal').style.display = 'none';
+}
+
+function lockTreasurerMode() {
+  try { localStorage.removeItem(ADMIN_AUTH_KEY); } catch (e) { /* ignore */ }
+  closeSmsModal();
+  closeSmsSettings();
+  renderMembers();
+}
+
+async function submitTreasurerPin(event) {
+  event.preventDefault();
+  const input = document.getElementById('treasurerPin');
+  const err = document.getElementById('treasurerPinError');
+  const digest = await sha256Hex(ADMIN_PIN_PREFIX + input.value.trim());
+  if (digest !== ADMIN_PIN_HASH) {
+    err.textContent = 'PIN이 일치하지 않습니다.';
+    err.classList.remove('hidden');
+    input.focus();
+    input.select();
+    return;
+  }
+  try {
+    localStorage.setItem(ADMIN_AUTH_KEY, digest);
+  } catch (e) {
+    err.textContent = '이 브라우저에 인증을 저장할 수 없습니다.';
+    err.classList.remove('hidden');
+    return;
+  }
+  closeTreasurerModal();
+  renderMembers();
+}
+
+renderMembers();
+
+document.getElementById('treasurerUnlockBtn').addEventListener('click', openTreasurerModal);
+document.getElementById('treasurerLockBtn').addEventListener('click', lockTreasurerMode);
+document.getElementById('treasurerPinForm').addEventListener('submit', submitTreasurerPin);
+document.getElementById('treasurerPin').addEventListener('input', () => {
+  document.getElementById('treasurerPinError').classList.add('hidden');
+});
 document.getElementById('openSmsSettingsBtn').addEventListener('click', openSmsSettings);
 document.getElementById('smsYear').addEventListener('input', refreshSmsPreview);
 document.getElementById('smsMonth').addEventListener('change', refreshSmsPreview);
@@ -1153,6 +1328,11 @@ window.onclick = function(event) {
 
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;
+  const pin = document.getElementById('treasurerModal');
+  if (pin && pin.style.display === 'block') {
+    closeTreasurerModal();
+    return;
+  }
   const settings = document.getElementById('smsSettingsModal');
   const sms = document.getElementById('smsModal');
   if (settings && settings.style.display === 'block') {
