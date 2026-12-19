@@ -5,12 +5,11 @@ compatibility_date = "2026-12-07"
 [assets]
 directory = "./public"
 binding = "ASSETS"
-run_worker_first = ["/api/*"]
-
-[[durable_objects.bindings]]
-name = "VOTE"
-class_name = "TreasurerVote"
 
 [[migrations]]
 tag = "v1-treasurer-vote"
 new_sqlite_classes = ["TreasurerVote"]
+
+[[migrations]]
+tag = "v2-delete-treasurer-vote"
+deleted_classes = ["TreasurerVote"]

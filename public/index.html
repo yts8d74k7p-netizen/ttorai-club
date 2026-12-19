@@ -71,43 +71,6 @@
         <p class="text-xs text-[#555] mt-3">막대를 클릭하면 상세 내역이 표시됩니다.</p>
       </div>
     </div>
-
-    <!-- Treasurer method vote -->
-    <div id="voteCard" class="bg-[#1a1a1a] p-5 rounded-2xl border border-[#2a2a2a] mt-5">
-      <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
-        <div>
-          <h2 class="font-semibold text-base text-white">총무 선출 방식 투표</h2>
-          <p class="text-xs text-[#777] mt-1">비밀투표입니다. 누가 어떤 항목을 골랐는지는 공개되지 않습니다.</p>
-        </div>
-        <div id="voteStatusBadge" class="text-xs px-2.5 py-1 rounded-full border border-[#2a2a2a] text-[#aaa]">불러오는 중</div>
-      </div>
-      <p id="voteParticipation" class="text-sm text-blue-300 mb-4">참여 현황을 불러오는 중입니다.</p>
-      <div id="voteOptions" class="space-y-2 mb-4"></div>
-      <form id="voteForm" class="space-y-3">
-        <div>
-          <label for="voteCode" class="block text-sm mb-1.5 text-[#ccc]">투표 코드</label>
-          <input id="voteCode" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" class="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-white tracking-widest uppercase focus:outline-none focus:border-[#444]" placeholder="총무가 보내 준 코드">
-        </div>
-        <button type="submit" id="voteSubmitBtn" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-medium text-sm">투표 제출</button>
-      </form>
-      <p id="voteMessage" class="hidden text-sm mt-3" role="status"></p>
-      <div id="voteResult" class="hidden mt-4 pt-4 border-t border-[#2a2a2a]"></div>
-
-      <div id="voteAdminPanel" class="hidden mt-5 pt-4 border-t border-[#2a2a2a]">
-        <h3 class="font-semibold text-sm text-white mb-2">총무 투표 관리</h3>
-        <p class="text-xs text-[#777] mb-3">투표 코드는 총무만 볼 수 있습니다. 회원에게 개별 전달해 주세요.</p>
-        <p id="voteAdminPinHint" class="hidden text-sm text-yellow-200 bg-yellow-950/40 border border-yellow-900/60 rounded-lg px-3 py-2.5 mb-3">투표 관리를 위해 총무 PIN을 다시 입력해 주세요.</p>
-        <div class="flex flex-wrap gap-2 mb-4">
-          <button type="button" id="voteAdminOpenBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg text-sm">투표 코드 생성</button>
-          <button type="button" id="voteAdminRefreshBtn" class="bg-[#222] hover:bg-[#2a2a2a] border border-[#3a3a3a] text-white px-3 py-2 rounded-lg text-sm">현황 새로고침</button>
-          <button type="button" id="voteAdminCloseBtn" class="bg-[#222] hover:bg-[#2a2a2a] border border-[#3a3a3a] text-white px-3 py-2 rounded-lg text-sm">투표 조기 마감</button>
-          <button type="button" id="voteAdminResetBtn" class="bg-red-950/50 hover:bg-red-900/50 border border-red-900 text-red-200 px-3 py-2 rounded-lg text-sm">투표 초기화</button>
-        </div>
-        <p id="voteAdminMessage" class="hidden text-sm mb-3" role="status"></p>
-        <div id="voteAdminParticipation" class="grid sm:grid-cols-2 gap-3 mb-4"></div>
-        <div id="voteAdminCodes" class="space-y-2"></div>
-      </div>
-    </div>
   </div>
 
   <!-- Members -->
@@ -355,7 +318,7 @@
   <div class="modal-content">
     <span class="close" onclick="closeTreasurerModal()" aria-label="닫기">&times;</span>
     <h3 id="treasurerModalTitle" class="text-lg font-bold mb-1 text-white">총무 모드</h3>
-    <p class="text-sm text-[#888] mb-4">PIN을 입력하면 문자 발송과 총무 선출 투표 관리를 사용할 수 있습니다.</p>
+    <p class="text-sm text-[#888] mb-4">PIN을 입력하면 문자 발송을 사용할 수 있습니다.</p>
     <form id="treasurerPinForm" class="space-y-3" autocomplete="off">
       <label for="treasurerPin" class="block text-sm text-[#ccc]">PIN</label>
       <input id="treasurerPin" type="password" inputmode="numeric" autocomplete="off" enterkeyhint="done" class="w-full bg-[#111] border border-[#2a2a2a] rounded-lg px-3 py-2.5 text-white tracking-widest focus:outline-none focus:border-[#444]">
@@ -517,21 +480,10 @@ const PAID_THRESHOLD = 200000;
 const SMS_STORAGE_KEY = 'ttoraiSmsSettings';
 const DEFAULT_ACCOUNT_HOLDER = '안봉식';
 const ADMIN_AUTH_KEY = 'ttorai_admin_auth_v1';
-const ADMIN_PIN_SESSION_KEY = 'ttorai_admin_pin_session';
 const ADMIN_PIN_PREFIX = 'ttorai-club-admin-v1:';
 const ADMIN_PIN_HASH = '44c061c4260854a7aed8f0c892eef937c3daf53fdd2d3afeda7315e5c25478d8';
-const VOTE_SITE_URL = 'https://ttorai-club.vongvongs.workers.dev/';
-const VOTE_OPTIONS = [
-  '비밀투표, 동점이면 추첨',
-  '희망자 우선, 없으면 전원 추첨',
-  '순번제로 돌아가며 맡기'
-];
 let smsTargetName = null;
 let smsCopyTimer = null;
-let votePublicState = null;
-let voteAdminState = null;
-let votePollTimer = null;
-let voteSelectedOption = null;
 
 function won(n) {
   return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -890,350 +842,6 @@ function isTreasurerUnlocked() {
   }
 }
 
-function getTreasurerPin() {
-  try {
-    return sessionStorage.getItem(ADMIN_PIN_SESSION_KEY) || '';
-  } catch (e) {
-    return '';
-  }
-}
-
-function setTreasurerPin(pin) {
-  try {
-    if (pin) sessionStorage.setItem(ADMIN_PIN_SESSION_KEY, pin);
-    else sessionStorage.removeItem(ADMIN_PIN_SESSION_KEY);
-  } catch (e) { /* ignore */ }
-}
-
-function voteEligibleMembers() {
-  return members.filter(m => !String(m[1] || '').includes('탈퇴') && !String(m[5] || '').includes('탈퇴')).map(m => m[0]);
-}
-
-function setVoteMessage(el, text, ok) {
-  if (!el) return;
-  if (!text) {
-    el.textContent = '';
-    el.classList.add('hidden');
-    return;
-  }
-  el.textContent = text;
-  el.classList.remove('hidden', 'text-green-400', 'text-red-400', 'text-[#ccc]');
-  el.classList.add(ok ? 'text-green-400' : 'text-red-400');
-}
-
-function voteStatusLabel(status) {
-  if (status === 'open') return '투표 진행 중';
-  if (status === 'closed') return '투표 마감';
-  return '투표 시작 전';
-}
-
-function renderVoteOptions(state) {
-  const wrap = document.getElementById('voteOptions');
-  wrap.replaceChildren();
-  const closed = state && state.status === 'closed';
-  const idle = !state || state.status === 'idle';
-  VOTE_OPTIONS.forEach((label, index) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.dataset.option = String(index);
-    btn.className = 'w-full text-left px-3 py-3 rounded-xl border text-sm transition-colors ' +
-      (voteSelectedOption === index
-        ? 'border-blue-500 bg-blue-950/40 text-white'
-        : 'border-[#2a2a2a] bg-[#111] text-[#ddd] hover:border-[#444]');
-    btn.disabled = closed || idle;
-    btn.textContent = (index + 1) + '. ' + label;
-    btn.addEventListener('click', () => {
-      if (closed || idle) return;
-      voteSelectedOption = index;
-      renderVoteOptions(votePublicState);
-    });
-    wrap.appendChild(btn);
-  });
-}
-
-function renderVoteResult(state) {
-  const box = document.getElementById('voteResult');
-  if (!state || state.status !== 'closed' || !Array.isArray(state.tallies)) {
-    box.classList.add('hidden');
-    box.replaceChildren();
-    return;
-  }
-  box.classList.remove('hidden');
-  const winnerLabel = VOTE_OPTIONS[state.winner] || '';
-  const rows = VOTE_OPTIONS.map((label, index) => {
-    const count = Number(state.tallies[index] || 0);
-    const win = index === state.winner;
-    return '<div class="flex justify-between gap-3 py-1.5 text-sm ' + (win ? 'text-green-400 font-medium' : 'text-[#ccc]') + '"><span>' +
-      (index + 1) + '. ' + label + '</span><span>' + count + '표</span></div>';
-  }).join('');
-  const tie = state.tieBreak
-    ? '<p class="text-sm text-yellow-200 mt-3">동점 → 추첨 결과: ' + winnerLabel + '</p>'
-    : '<p class="text-sm text-green-400 mt-3">선정된 방식: ' + winnerLabel + '</p>';
-  box.innerHTML = '<h3 class="text-sm font-semibold text-white mb-2">투표 결과</h3>' + rows + tie;
-}
-
-function renderVotePublic(state) {
-  const previousStatus = votePublicState && votePublicState.status;
-  votePublicState = state;
-  const badge = document.getElementById('voteStatusBadge');
-  const participation = document.getElementById('voteParticipation');
-  const form = document.getElementById('voteForm');
-  badge.textContent = voteStatusLabel(state.status);
-  participation.textContent = (state.votedCount || 0) + ' / ' + (state.eligibleCount || 17) + '명 투표 완료';
-  renderVoteOptions(state);
-  renderVoteResult(state);
-  const canVote = state.status === 'open';
-  form.classList.toggle('hidden', !canVote);
-  document.getElementById('voteSubmitBtn').disabled = !canVote;
-  if (previousStatus !== state.status) {
-    if (state.status === 'idle') {
-      setVoteMessage(document.getElementById('voteMessage'), '총무가 투표 코드를 생성하면 투표를 시작할 수 있습니다.', true);
-      document.getElementById('voteMessage').classList.remove('text-green-400');
-      document.getElementById('voteMessage').classList.add('text-[#ccc]');
-    } else if (state.status === 'closed') {
-      setVoteMessage(document.getElementById('voteMessage'), '투표가 마감되었습니다.', true);
-    } else if (state.status === 'open') {
-      setVoteMessage(document.getElementById('voteMessage'), '', true);
-    }
-  }
-}
-
-async function loadVotePublic() {
-  try {
-    const res = await fetch('/api/vote', { cache: 'no-store' });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || '투표 현황을 불러오지 못했습니다.');
-    renderVotePublic(data);
-    return data;
-  } catch (e) {
-    document.getElementById('voteParticipation').textContent = '투표 서버에 연결하지 못했습니다.';
-    return null;
-  }
-}
-
-function buildVoteCodeMessage(name, code) {
-  return [
-    '[또라이 계모임 총무 선출 방식 투표]',
-    '안녕하세요, ' + name + '님.',
-    '또라이 계모임 총무 안봉식입니다.',
-    '',
-    '다음 총무를 어떤 방식으로 선출할지 회원 투표를 진행합니다.',
-    '아래 투표 코드로 사이트에 접속하신 뒤 투표해 주시기 바랍니다.',
-    '',
-    '투표 코드: ' + code,
-    '투표 페이지: ' + VOTE_SITE_URL,
-    '',
-    '투표는 1인 1회이며, 제출 후에는 변경할 수 없습니다.',
-    '감사합니다.'
-  ].join('\n');
-}
-
-async function copyText(text) {
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch (e) { /* fallback below */ }
-  const area = document.createElement('textarea');
-  area.value = text;
-  document.body.appendChild(area);
-  area.select();
-  let ok = false;
-  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-  area.remove();
-  return ok;
-}
-
-function renderVoteAdmin() {
-  const panel = document.getElementById('voteAdminPanel');
-  const unlocked = isTreasurerUnlocked();
-  panel.classList.toggle('hidden', !unlocked);
-  if (!unlocked) return;
-  const pinHint = document.getElementById('voteAdminPinHint');
-  pinHint.classList.toggle('hidden', !!getTreasurerPin());
-  const state = voteAdminState;
-  const codesWrap = document.getElementById('voteAdminCodes');
-  const partWrap = document.getElementById('voteAdminParticipation');
-  codesWrap.replaceChildren();
-  partWrap.replaceChildren();
-  if (!state) return;
-
-  const votedBox = document.createElement('div');
-  votedBox.className = 'bg-[#111] border border-[#2a2a2a] rounded-xl p-3';
-  votedBox.innerHTML = '<div class="text-xs text-[#888] mb-2">투표 완료</div><div class="text-sm text-green-400">' +
-    ((state.participation.voted || []).join(', ') || '없음') + '</div>';
-  const pendingBox = document.createElement('div');
-  pendingBox.className = 'bg-[#111] border border-[#2a2a2a] rounded-xl p-3';
-  pendingBox.innerHTML = '<div class="text-xs text-[#888] mb-2">미투표</div><div class="text-sm text-yellow-200">' +
-    ((state.participation.pending || []).join(', ') || '없음') + '</div>';
-  partWrap.appendChild(votedBox);
-  partWrap.appendChild(pendingBox);
-
-  (state.codes || []).forEach(item => {
-    const row = document.createElement('div');
-    row.className = 'bg-[#111] border border-[#2a2a2a] rounded-xl p-3';
-    const top = document.createElement('div');
-    top.className = 'flex flex-wrap items-center justify-between gap-2 mb-2';
-    const name = document.createElement('div');
-    name.className = 'text-sm text-white font-medium';
-    name.textContent = item.name + (item.voted ? ' · 투표 완료' : ' · 미투표');
-    const code = document.createElement('div');
-    code.className = 'text-sm tracking-widest text-blue-300';
-    code.textContent = item.code;
-    top.appendChild(name);
-    top.appendChild(code);
-    const actions = document.createElement('div');
-    actions.className = 'flex flex-wrap gap-2';
-    const copyBtn = document.createElement('button');
-    copyBtn.type = 'button';
-    copyBtn.className = 'bg-[#222] hover:bg-[#2a2a2a] border border-[#3a3a3a] text-white px-3 py-1.5 rounded-lg text-xs';
-    copyBtn.textContent = '안내 문구 복사';
-    copyBtn.addEventListener('click', async () => {
-      const ok = await copyText(buildVoteCodeMessage(item.name, item.code));
-      copyBtn.textContent = ok ? '복사됨' : '복사 실패';
-      setTimeout(() => { copyBtn.textContent = '안내 문구 복사'; }, 1500);
-    });
-    const smsBtn = document.createElement('button');
-    smsBtn.type = 'button';
-    smsBtn.className = 'bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs';
-    smsBtn.textContent = '문자 앱 열기';
-    smsBtn.addEventListener('click', () => {
-      const settings = loadSmsSettings();
-      const phone = (settings.phones && settings.phones[item.name]) || '';
-      window.location.href = buildSmsHref(phone, buildVoteCodeMessage(item.name, item.code));
-    });
-    actions.appendChild(copyBtn);
-    actions.appendChild(smsBtn);
-    row.appendChild(top);
-    row.appendChild(actions);
-    codesWrap.appendChild(row);
-  });
-}
-
-async function voteAdminFetch(path, method) {
-  const pin = getTreasurerPin();
-  if (!pin) {
-    document.getElementById('voteAdminPinHint').classList.remove('hidden');
-    openTreasurerModal();
-    throw new Error('총무 PIN을 다시 입력해 주세요.');
-  }
-  const res = await fetch(path, {
-    method: method || 'GET',
-    headers: { 'X-Treasurer-Pin': pin },
-    cache: 'no-store'
-  });
-  const data = await res.json().catch(() => ({}));
-  if (res.status === 401) {
-    setTreasurerPin('');
-    document.getElementById('voteAdminPinHint').classList.remove('hidden');
-    throw new Error(data.error || '총무 PIN이 일치하지 않습니다.');
-  }
-  if (!res.ok) throw new Error(data.error || '요청을 처리하지 못했습니다.');
-  return data;
-}
-
-async function loadVoteAdmin() {
-  if (!isTreasurerUnlocked()) {
-    voteAdminState = null;
-    renderVoteAdmin();
-    return;
-  }
-  if (!getTreasurerPin()) {
-    renderVoteAdmin();
-    return;
-  }
-  try {
-    voteAdminState = await voteAdminFetch('/api/vote/admin');
-    renderVoteAdmin();
-  } catch (e) {
-    setVoteMessage(document.getElementById('voteAdminMessage'), e.message, false);
-    renderVoteAdmin();
-  }
-}
-
-async function submitVote(event) {
-  event.preventDefault();
-  const message = document.getElementById('voteMessage');
-  if (voteSelectedOption == null) {
-    setVoteMessage(message, '투표 항목을 선택해 주세요.', false);
-    return;
-  }
-  const code = document.getElementById('voteCode').value;
-  try {
-    const res = await fetch('/api/vote', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ code, option: voteSelectedOption })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setVoteMessage(message, data.error || '투표를 제출하지 못했습니다.', false);
-      return;
-    }
-    document.getElementById('voteCode').value = '';
-    voteSelectedOption = null;
-    setVoteMessage(message, '투표가 제출되었습니다. 참여해 주셔서 감사합니다.', true);
-    if (data.state) renderVotePublic(data.state);
-    else await loadVotePublic();
-    if (isTreasurerUnlocked()) await loadVoteAdmin();
-  } catch (e) {
-    setVoteMessage(message, '투표 서버에 연결하지 못했습니다.', false);
-  }
-}
-
-async function openVoteCodes() {
-  try {
-    const data = await voteAdminFetch('/api/vote/admin/open', 'POST');
-    voteAdminState = {
-      state: data.state,
-      codes: data.codes,
-      participation: data.participation
-    };
-    setVoteMessage(document.getElementById('voteAdminMessage'), '투표 코드를 준비했습니다. 회원에게 개별 전달해 주세요.', true);
-    renderVoteAdmin();
-    await loadVotePublic();
-  } catch (e) {
-    setVoteMessage(document.getElementById('voteAdminMessage'), e.message, false);
-  }
-}
-
-async function closeVoteEarly() {
-  if (!confirm('투표를 지금 마감할까요? 마감 후에는 더 이상 투표할 수 없습니다.')) return;
-  try {
-    await voteAdminFetch('/api/vote/admin/close', 'POST');
-    setVoteMessage(document.getElementById('voteAdminMessage'), '투표를 마감했습니다.', true);
-    await loadVotePublic();
-    await loadVoteAdmin();
-  } catch (e) {
-    setVoteMessage(document.getElementById('voteAdminMessage'), e.message, false);
-  }
-}
-
-async function resetVote() {
-  if (!confirm('투표를 초기화할까요? 기존 코드와 투표 결과가 모두 삭제됩니다.')) return;
-  try {
-    await voteAdminFetch('/api/vote/admin/reset', 'POST');
-    voteSelectedOption = null;
-    setVoteMessage(document.getElementById('voteAdminMessage'), '투표를 초기화했습니다. 다시 코드를 생성해 주세요.', true);
-    await loadVotePublic();
-    await loadVoteAdmin();
-  } catch (e) {
-    setVoteMessage(document.getElementById('voteAdminMessage'), e.message, false);
-  }
-}
-
-function startVotePolling() {
-  clearInterval(votePollTimer);
-  votePollTimer = setInterval(() => {
-    const dash = document.getElementById('dash');
-    if (dash && !dash.classList.contains('hidden')) {
-      loadVotePublic();
-      if (isTreasurerUnlocked() && getTreasurerPin()) loadVoteAdmin();
-    }
-  }, 8000);
-}
-
 function bytesToHex(buffer) {
   const bytes = buffer instanceof ArrayBuffer ? new Uint8Array(buffer) : buffer;
   let hex = '';
@@ -1350,7 +958,7 @@ function renderMembers() {
 }
 
 function openTreasurerModal() {
-  if (isTreasurerUnlocked() && getTreasurerPin()) return;
+  if (isTreasurerUnlocked()) return;
   const input = document.getElementById('treasurerPin');
   const err = document.getElementById('treasurerPinError');
   input.value = '';
@@ -1366,12 +974,9 @@ function closeTreasurerModal() {
 
 function lockTreasurerMode() {
   try { localStorage.removeItem(ADMIN_AUTH_KEY); } catch (e) { /* ignore */ }
-  setTreasurerPin('');
-  voteAdminState = null;
   closeSmsModal();
   closeSmsSettings();
   renderMembers();
-  renderVoteAdmin();
 }
 
 async function submitTreasurerPin(event) {
@@ -1393,25 +998,11 @@ async function submitTreasurerPin(event) {
     err.classList.remove('hidden');
     return;
   }
-  setTreasurerPin(input.value.trim());
   closeTreasurerModal();
   renderMembers();
-  renderVoteAdmin();
-  loadVoteAdmin();
 }
 
 renderMembers();
-renderVoteOptions({ status: 'idle' });
-loadVotePublic();
-renderVoteAdmin();
-loadVoteAdmin();
-startVotePolling();
-
-document.getElementById('voteForm').addEventListener('submit', submitVote);
-document.getElementById('voteAdminOpenBtn').addEventListener('click', openVoteCodes);
-document.getElementById('voteAdminRefreshBtn').addEventListener('click', () => { loadVotePublic(); loadVoteAdmin(); });
-document.getElementById('voteAdminCloseBtn').addEventListener('click', closeVoteEarly);
-document.getElementById('voteAdminResetBtn').addEventListener('click', resetVote);
 
 document.getElementById('treasurerUnlockBtn').addEventListener('click', openTreasurerModal);
 document.getElementById('treasurerLockBtn').addEventListener('click', lockTreasurerMode);
