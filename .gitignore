@@ -1,2 +1,10 @@
 .wrangler/
 node_modules/
+__pycache__/
+*.pyc
+.venv/
+
+# 실제 은행 거래 파일은 공개 저장소에 올리지 않는다.
+*.xlsx
+*.xls
+!scripts/fixtures/synthetic_kakaobank.xlsx
