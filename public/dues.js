@@ -1,8 +1,8 @@
 (function (root) {
   'use strict';
 
-  // members row: [성명, 비고, 2024, 2025, 2026, 상태]
-  const DUE_YEARS = [2024, 2025, 2026];
+  // members row: [성명, 비고, ...DUE_YEARS, 상태]
+  const DUE_YEARS = [2024, 2025, 2026, 2027];
   const FULL_DUES = 240000;
   const PAID_THRESHOLD = 200000;
 
@@ -30,10 +30,36 @@
     return { kind: 'amount', value: parseInt(normalized, 10) };
   }
 
+  function memberStatus(m) {
+    if (!m || !m.length) return '';
+    return String(m[m.length - 1] || '');
+  }
+
   function memberIsExemptOrWithdrawn(m) {
     const note = String(m[1] || '');
-    const status = String(m[5] || '');
+    const status = memberStatus(m);
     return note.includes('면제') || note.includes('탈퇴') || status.includes('탈퇴');
+  }
+
+  // 기준일은 Date, 연도 숫자, 또는 생략(오늘)이다. 표에 아직 시작하지 않은 연도 열이 있어도
+  // 당해 연도는 기준일의 달력 연도다.
+  function referenceYear(ref) {
+    if (ref == null || ref === '') return new Date().getFullYear();
+    if (ref instanceof Date && !Number.isNaN(ref.getTime())) return ref.getFullYear();
+    if (typeof ref === 'number' && Number.isFinite(ref)) {
+      if (ref >= 2000 && ref <= 2100) return ref;
+      const fromTs = new Date(ref);
+      if (!Number.isNaN(fromTs.getTime())) return fromTs.getFullYear();
+    }
+    const text = String(ref).trim();
+    if (/^\d{4}$/.test(text)) return parseInt(text, 10);
+    const parsed = new Date(text);
+    if (!Number.isNaN(parsed.getTime())) return parsed.getFullYear();
+    return new Date().getFullYear();
+  }
+
+  function latestDueYear() {
+    return DUE_YEARS.length ? DUE_YEARS[DUE_YEARS.length - 1] : 0;
   }
 
   // 제3조: 기준 연도의 당해 회비는 구간 할인가. 이전 연도 공란은 정가 240,000원.
@@ -63,22 +89,26 @@
 
   function memberSmsEligible(m, nowYear) {
     if (memberIsExemptOrWithdrawn(m)) return false;
-    const yearLimit = nowYear == null ? new Date().getFullYear() : nowYear;
-    return DUE_YEARS.some((year, i) => {
+    const yearLimit = referenceYear(nowYear);
+    const unpaidListedYear = DUE_YEARS.some((year, i) => {
       if (year > yearLimit) return false;
       const cell = parseDueCell(m[2 + i]);
       if (cell.kind === 'empty') return true;
       return cell.kind === 'amount' && cell.value < PAID_THRESHOLD;
     });
+    if (unpaidListedYear) return true;
+    // 기준 연도가 아직 회원 명단 열이 아니면 당해 회비 미납으로 본다.
+    return yearLimit > latestDueYear();
   }
 
   function collectUnpaid(member, refYear, refMonth) {
-    const current = dueForYear(member, refYear, refMonth, true);
+    const year = referenceYear(refYear);
+    const current = dueForYear(member, year, refMonth, true);
     const priors = [];
-    DUE_YEARS.forEach(year => {
-      if (year >= refYear) return;
-      const item = dueForYear(member, year, refMonth, false);
-      if (item && item.show) priors.push({ year, unpaid: item.amount, partial: item.partial, paid: item.paid });
+    DUE_YEARS.forEach(listed => {
+      if (listed >= year) return;
+      const item = dueForYear(member, listed, refMonth, false);
+      if (item && item.show) priors.push({ year: listed, unpaid: item.amount, partial: item.partial, paid: item.paid });
     });
     const total = (current && current.show ? current.amount : 0) + priors.reduce((sum, p) => sum + p.unpaid, 0);
     return { current, priors, total };
@@ -91,7 +121,9 @@
     won,
     periodForMonth,
     parseDueCell,
+    memberStatus,
     memberIsExemptOrWithdrawn,
+    referenceYear,
     dueForYear,
     memberSmsEligible,
     collectUnpaid
@@ -106,7 +138,9 @@
     root.won = won;
     root.periodForMonth = periodForMonth;
     root.parseDueCell = parseDueCell;
+    root.memberStatus = memberStatus;
     root.memberIsExemptOrWithdrawn = memberIsExemptOrWithdrawn;
+    root.referenceYear = referenceYear;
     root.dueForYear = dueForYear;
     root.memberSmsEligible = memberSmsEligible;
     root.collectUnpaid = collectUnpaid;

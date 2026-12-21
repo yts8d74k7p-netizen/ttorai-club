@@ -47,6 +47,36 @@ const members = [
 </html>
 """
 
+SYNTHETIC_HTML_2027 = """<!DOCTYPE html>
+<html lang="ko">
+<body>
+  <div>현재 잔액</div>
+  <div class="text-4xl font-bold">1,000,000원</div>
+  <div>기준일 2026-12-19</div>
+  <table id="membersTable">
+    <thead>
+      <tr>
+        <th>성명</th>
+        <th>비고</th>
+        <th>2024</th>
+        <th>2025</th>
+        <th>2026</th>
+        <th>2027</th>
+        <th>상태</th>
+      </tr>
+    </thead>
+  </table>
+<script>
+const members = [
+  ["홍길동","","200,000","200,000","200,000","","활동"],
+  ["김테스트","","200,000","210,000","","","기타 (2026 미납)"],
+  ["박샘플","","240,000","240,000","240,000","","활동"]
+];
+</script>
+</body>
+</html>
+"""
+
 
 def write_kakaobank_xlsx(
     path: Path,
@@ -117,8 +147,18 @@ class ReconcileTests(unittest.TestCase):
         real = rec.repo_root() / "public" / "index.html"
         site = rec.parse_site(real)
         self.assertGreaterEqual(len(site.members), 1)
-        self.assertEqual(site.years, [2024, 2025, 2026])
-        self.assertTrue(all(len(m.raw) >= 6 for m in site.members))
+        self.assertEqual(site.years, [2024, 2025, 2026, 2027])
+        self.assertTrue(all(len(m.raw) >= 7 for m in site.members))
+        treasurer = next(m for m in site.members if m.name == "안봉식")
+        self.assertEqual(treasurer.cell(2027), "-")
+        withdrawn = next(m for m in site.members if m.name == "김지현")
+        self.assertEqual(withdrawn.cell(2026), "-")
+        self.assertEqual(withdrawn.cell(2027), "-")
+        lee = next(m for m in site.members if m.name == "이준형")
+        self.assertEqual(lee.cell(2024), "80,000")
+        self.assertEqual(lee.cell(2025), "200,000")
+        self.assertEqual(lee.cell(2026), "")
+        self.assertEqual(lee.cell(2027), "")
         self.assertIsNotNone(site.balance)
         self.assertIsNotNone(site.as_of)
 
@@ -295,6 +335,51 @@ class ReconcileTests(unittest.TestCase):
         self.assertIn("needs_review", payload)
         self.assertIn("balance", payload)
         json.dumps(payload)
+
+    def test_2027_column_maps_2027_deposit_and_keeps_2026_status_rule(self) -> None:
+        html_2027 = self.dir / "index_2027.html"
+        html_2027.write_text(SYNTHETIC_HTML_2027, encoding="utf-8")
+        site = rec.parse_site(html_2027)
+        self.assertEqual(site.years, [2024, 2025, 2026, 2027])
+        self.assertEqual(site.members[0].cell(2027), "")
+        self.assertEqual(site.members[1].cell(2026), "")
+
+        write_kakaobank_xlsx(
+            self.xlsx_path,
+            [
+                ("2026.12.20 10:00:00", "입금", 240000, 1240000, "일반입금", "김테스트(26년 회비)", None),
+            ],
+        )
+        report_2026 = rec.reconcile(rec.parse_kakaobank_xlsx(self.xlsx_path), site)
+        self.assertEqual(len(report_2026.new), 1)
+        self.assertEqual(report_2026.new[0].year, 2026)
+        self.assertEqual(report_2026.new[0].proposed_cell, "240,000")
+        self.assertEqual(report_2026.new[0].proposed_status, "활동")
+
+        write_kakaobank_xlsx(
+            self.xlsx_path,
+            [
+                ("2027.01.15 09:00:00", "입금", 200000, 1200000, "일반입금", "홍길동", None),
+                ("2027.03.02 10:00:00", "입금", 240000, 1440000, "일반입금", "박샘플(27년 회비)", None),
+            ],
+        )
+        report_2027 = rec.reconcile(rec.parse_kakaobank_xlsx(self.xlsx_path), site)
+        years = {(item.member, item.year, item.proposed_cell) for item in report_2027.new}
+        self.assertEqual(
+            years,
+            {("홍길동", 2027, "200,000"), ("박샘플", 2027, "240,000")},
+        )
+
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            rc = rec.main([str(self.xlsx_path), "--html", str(html_2027), "--apply"])
+        self.assertEqual(rc, 0)
+        applied = rec.parse_site(html_2027)
+        hong = next(m for m in applied.members if m.name == "홍길동")
+        park = next(m for m in applied.members if m.name == "박샘플")
+        self.assertEqual(hong.cell(2026), "200,000")
+        self.assertEqual(hong.cell(2027), "200,000")
+        self.assertEqual(park.cell(2027), "240,000")
+        self.assertEqual(hong.status, "활동")
 
 
 if __name__ == "__main__":
