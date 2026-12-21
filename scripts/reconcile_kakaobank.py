@@ -26,6 +26,7 @@ except ImportError as exc:  # pragma: no cover - environment guard
 
 STANDARD_DUES = {200000, 210000, 220000, 230000, 240000}
 PAID_THRESHOLD = 200000
+JANUARY_EARLY_DUES = 200000
 FULL_DUES = 240000
 HEADER_MARK = "거래일시"
 REQUIRED_HEADERS = ("거래일시", "구분", "거래금액", "거래 후 잔액", "거래구분", "내용")
@@ -458,6 +459,9 @@ def infer_year(tx: BankTx, site_years: list[int]) -> tuple[int | None, str]:
     if tagged is not None:
         return tagged, "tag"
     if tx.when.month == 1:
+        # 1월 조기납부 정액 200,000원은 당해 연도 회비로 본다.
+        if abs(tx.amount) == JANUARY_EARLY_DUES:
+            return tx.when.year, "january_early"
         return None, "january_ambiguous"
     return tx.when.year, "date"
 
@@ -595,7 +599,7 @@ def reconcile(bank: BankExport, site: SiteState) -> Report:
                     content=tx.content,
                     member=member.name,
                     match=match_how,
-                    reason="1월 입금은 전년도 지연 납부일 수 있어 연도를 추정하지 않음",
+                    reason="1월 입금 중 200,000원이 아닌 금액은 전년도 지연 납부일 수 있어 연도를 추정하지 않음",
                     row=tx.row,
                 )
             )

@@ -142,31 +142,66 @@ class ReconcileTests(unittest.TestCase):
         self.assertIsNone(member)
         self.assertEqual(how, "ambiguous_given")
 
-    def test_january_without_year_tag_is_ambiguous(self) -> None:
+    def test_january_200000_without_year_tag_is_same_year_dues(self) -> None:
         write_kakaobank_xlsx(
             self.xlsx_path,
             [
                 ("2026.01.15 09:00:00", "입금", 200000, 1200000, "일반입금", "김테스트", None),
+                ("2026.01.16 09:00:00", "입금", 200000, 1400000, "일반입금", "홍길동", None),
+            ],
+        )
+        report = rec.reconcile(rec.parse_kakaobank_xlsx(self.xlsx_path), rec.parse_site(self.html_path))
+        self.assertEqual(report.review, [])
+        self.assertEqual(len(report.new), 1)
+        self.assertEqual(report.new[0].member, "김테스트")
+        self.assertEqual(report.new[0].year, 2026)
+        self.assertEqual(report.new[0].proposed_cell, "200,000")
+        self.assertEqual(len(report.already), 1)
+        self.assertEqual(report.already[0].member, "홍길동")
+        self.assertEqual(report.already[0].year, 2026)
+        self.assertEqual(report.already[0].site_cell, "200,000")
+
+    def test_january_200000_conflict_with_site_needs_review(self) -> None:
+        write_kakaobank_xlsx(
+            self.xlsx_path,
+            [
+                ("2025.01.10 09:00:00", "입금", 200000, 1200000, "일반입금", "김테스트", None),
             ],
         )
         report = rec.reconcile(rec.parse_kakaobank_xlsx(self.xlsx_path), rec.parse_site(self.html_path))
         self.assertEqual(report.new, [])
         self.assertEqual(len(report.review), 1)
-        self.assertEqual(report.review[0].kind, "january_ambiguous")
         self.assertEqual(report.review[0].member, "김테스트")
+        self.assertEqual(report.review[0].year, 2025)
+        self.assertIn("210,000", report.review[0].reason)
+
+    def test_january_non_200000_without_year_tag_is_ambiguous(self) -> None:
+        write_kakaobank_xlsx(
+            self.xlsx_path,
+            [
+                ("2026.01.15 09:00:00", "입금", 240000, 1240000, "일반입금", "박샘플", None),
+            ],
+        )
+        report = rec.reconcile(rec.parse_kakaobank_xlsx(self.xlsx_path), rec.parse_site(self.html_path))
+        self.assertEqual(report.new, [])
+        self.assertEqual(report.already, [])
+        self.assertEqual(len(report.review), 1)
+        self.assertEqual(report.review[0].kind, "january_ambiguous")
+        self.assertEqual(report.review[0].member, "박샘플")
+        self.assertEqual(report.review[0].amount, 240000)
 
     def test_january_with_year_tag_is_not_ambiguous(self) -> None:
         write_kakaobank_xlsx(
             self.xlsx_path,
             [
-                ("2026.01.15 09:00:00", "입금", 200000, 1200000, "일반입금", "김테스트(26년 회비)", None),
+                ("2026.01.15 09:00:00", "입금", 240000, 1240000, "일반입금", "박샘플(26년 회비)", None),
             ],
         )
         report = rec.reconcile(rec.parse_kakaobank_xlsx(self.xlsx_path), rec.parse_site(self.html_path))
         self.assertEqual(len(report.new), 1)
-        self.assertEqual(report.new[0].member, "김테스트")
+        self.assertEqual(report.new[0].member, "박샘플")
         self.assertEqual(report.new[0].year, 2026)
-        self.assertEqual(report.new[0].proposed_cell, "200,000")
+        self.assertEqual(report.new[0].proposed_cell, "240,000")
         self.assertEqual(report.new[0].proposed_status, "활동")
 
     def test_interest_is_excluded(self) -> None:

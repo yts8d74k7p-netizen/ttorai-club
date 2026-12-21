@@ -32,7 +32,7 @@ python3 scripts/reconcile_kakaobank.py /path/to/카카오뱅크_거래내역.xls
 python3 scripts/reconcile_kakaobank.py /path/to/카카오뱅크_거래내역.xlsx --apply
 ```
 
-`--apply`는 확인이 끝난 새 회비 입금의 회원 칸·상태와, 통장 마지막 잔액·기준일만 `public/index.html`에 반영합니다. 1월 입금처럼 연도가 애매한 건은 반영하지 않습니다.
+`--apply`는 확인이 끝난 새 회비 입금의 회원 칸·상태와, 통장 마지막 잔액·기준일만 `public/index.html`에 반영합니다. 내용에 연도 표시가 있으면 그 연도를 우선합니다. 1월 입금 중 200,000원은 당해 연도 조기납부로 보고, 그 외 금액은 전년도 지연 납부일 수 있어 반영하지 않습니다.
 
 다른 HTML을 쓰려면 `--html` 경로를 지정합니다.
 
