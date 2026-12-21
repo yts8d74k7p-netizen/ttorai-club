@@ -489,7 +489,9 @@ def recorded_covers(cell: str, amount: int) -> bool:
 def proposed_status(member: Member, year: int, amount: int, site_years: list[int]) -> str | None:
     if amount < PAID_THRESHOLD:
         return None
-    latest = max(site_years) if site_years else year
+    # 표에 다음 해 열이 미리 있어도, 아직 시작하지 않은 연도는 당해로 보지 않는다.
+    started = [y for y in site_years if y <= year]
+    latest = max(started) if started else (max(site_years) if site_years else year)
     if year != latest:
         return None
     if "미납" in (member.status or ""):

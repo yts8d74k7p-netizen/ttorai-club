@@ -83,7 +83,7 @@
       </div>
     </div>
     <div id="membersTableWrap" class="bg-[#1a1a1a] rounded-2xl border border-[#2a2a2a] overflow-x-auto">
-      <table id="membersTable" class="min-w-[760px] w-full text-sm">
+      <table id="membersTable" class="min-w-[860px] w-full text-sm">
         <thead class="bg-[#111] text-[#ccc]">
           <tr>
             <th class="px-4 py-3 text-left font-medium sticky-name">성명</th>
@@ -91,6 +91,7 @@
             <th class="px-4 py-3 text-right font-medium">2024</th>
             <th class="px-4 py-3 text-right font-medium">2025</th>
             <th class="px-4 py-3 text-right font-medium">2026</th>
+            <th class="px-4 py-3 text-right font-medium">2027</th>
             <th class="px-4 py-3 text-left font-medium">상태</th>
             <th id="smsColHead" class="hidden px-4 py-3 text-center font-medium whitespace-nowrap">문자 발송</th>
           </tr>
@@ -331,24 +332,24 @@
 <script src="dues.js"></script>
 <script>
 const members = [
-  ["안봉식","총무(면제)","-","-","-","활동"],
-  ["권용환","","210,000","200,000","","기타 (2026 미납)"],
-  ["김경태","","200,000","200,000","200,000","활동"],
-  ["김기연","","200,000","200,000","200,000","활동"],
-  ["김기태","","210,000","200,000","200,000","활동"],
-  ["김성민","","210,000","200,000","240,000","활동"],
-  ["김지현","2025 탈퇴","240,000","탈퇴","-","탈퇴"],
-  ["나일신","","200,000","200,000","200,000","활동"],
-  ["남석현","","200,000","200,000","200,000","활동"],
-  ["박천호","","200,000","200,000","200,000","활동"],
-  ["방유석","","200,000","200,000","200,000","활동"],
-  ["이동현","","200,000","200,000","240,000","활동"],
-  ["이준형","","80,000","200,000","","기타 (2026 미납)"],
-  ["임동희","","240,000","240,000","","기타 (2026 미납)"],
-  ["장순국","","210,000","200,000","200,000","활동"],
-  ["전종우","","210,000","200,000","200,000","활동"],
-  ["정민철","","200,000","200,000","200,000","활동"],
-  ["황재윤","","240,000","","","활동"]
+  ["안봉식","총무(면제)","-","-","-","-","활동"],
+  ["권용환","","210,000","200,000","","","기타 (2026 미납)"],
+  ["김경태","","200,000","200,000","200,000","","활동"],
+  ["김기연","","200,000","200,000","200,000","","활동"],
+  ["김기태","","210,000","200,000","200,000","","활동"],
+  ["김성민","","210,000","200,000","240,000","","활동"],
+  ["김지현","2025 탈퇴","240,000","탈퇴","-","-","탈퇴"],
+  ["나일신","","200,000","200,000","200,000","","활동"],
+  ["남석현","","200,000","200,000","200,000","","활동"],
+  ["박천호","","200,000","200,000","200,000","","활동"],
+  ["방유석","","200,000","200,000","200,000","","활동"],
+  ["이동현","","200,000","200,000","240,000","","활동"],
+  ["이준형","","80,000","200,000","","","기타 (2026 미납)"],
+  ["임동희","","240,000","240,000","","","기타 (2026 미납)"],
+  ["장순국","","210,000","200,000","200,000","","활동"],
+  ["전종우","","210,000","200,000","200,000","","활동"],
+  ["정민철","","200,000","200,000","200,000","","활동"],
+  ["황재윤","","240,000","","","","활동"]
 ];
 
 const friends = [
@@ -636,7 +637,7 @@ function openSmsModal(name) {
   if (!isTreasurerUnlocked()) return;
   smsTargetName = name;
   const now = new Date();
-  document.getElementById('smsYear').value = now.getFullYear();
+  document.getElementById('smsYear').value = referenceYear(now);
   document.getElementById('smsMonth').value = String(now.getMonth() + 1);
   document.getElementById('smsCopyNote').classList.add('hidden');
   refreshSmsPreview();
@@ -651,7 +652,7 @@ function renderSmsPhoneFields(phones) {
   const list = document.getElementById('smsPhoneList');
   list.replaceChildren();
   members.forEach((m, index) => {
-    if (String(m[1] || '').includes('탈퇴') || String(m[5] || '').includes('탈퇴')) return;
+    if (String(m[1] || '').includes('탈퇴') || memberStatus(m).includes('탈퇴')) return;
     const row = document.createElement('div');
     row.className = 'flex items-center gap-2';
     const label = document.createElement('label');
@@ -842,27 +843,29 @@ function renderMembers() {
   document.getElementById('openSmsSettingsBtn').classList.toggle('hidden', !unlocked);
   document.getElementById('treasurerLockBtn').classList.toggle('hidden', !unlocked);
   document.getElementById('treasurerUnlockBtn').classList.toggle('hidden', unlocked);
-  document.getElementById('membersTable').classList.toggle('min-w-[760px]', unlocked);
+  document.getElementById('membersTable').classList.toggle('min-w-[860px]', unlocked);
 
   const mt = document.getElementById('memberTable');
   mt.replaceChildren();
+  const yearLimit = referenceYear(new Date());
   members.forEach(m => {
     const tr = document.createElement('tr');
     tr.dataset.member = m[0];
     tr.className = 'border-b border-[#2a2a2a] hover:bg-[#222]';
-    if (m[5].includes('탈퇴')) tr.className += ' bg-red-950/30 row-withdrawn';
-    if (m[5].includes('기타')) tr.className += ' bg-yellow-950/20 row-flagged';
+    const status = memberStatus(m);
+    if (status.includes('탈퇴')) tr.className += ' bg-red-950/30 row-withdrawn';
+    if (status.includes('기타')) tr.className += ' bg-yellow-950/20 row-flagged';
     m.forEach((cell, i) => {
       const td = document.createElement('td');
       td.className = 'px-3 py-2' + (i === 0 ? ' sticky-name' : '');
       // 활동 상태는 빈칸으로 표시
-      td.textContent = (i === 5 && cell === '활동') ? '' : cell;
+      td.textContent = (i === m.length - 1 && cell === '활동') ? '' : cell;
       tr.appendChild(td);
     });
     if (unlocked) {
       const action = document.createElement('td');
       action.className = 'sms-col px-3 py-2 text-center whitespace-nowrap';
-      if (memberSmsEligible(m)) {
+      if (memberSmsEligible(m, yearLimit)) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.dataset.member = m[0];

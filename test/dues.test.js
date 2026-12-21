@@ -121,7 +121,7 @@ describe('amount formatting and due-cell parsing', () => {
 
 describe('paid threshold and year dues', () => {
   test('200,000원 or more counts as paid in full, including comma strings', () => {
-    const paid = ['홍길동', '', '200,000', '200,000', '200,000', '활동'];
+    const paid = ['홍길동', '', '200,000', '200,000', '200,000', '', '활동'];
     const current = dues.dueForYear(paid, 2026, 12, true);
     assert.equal(current.show, false);
     assert.equal(current.amount, 0);
@@ -129,7 +129,7 @@ describe('paid threshold and year dues', () => {
   });
 
   test('199,999원 is below the paid threshold and leaves a remainder', () => {
-    const partial = ['홍길동', '', '200,000', '200,000', '199999', '활동'];
+    const partial = ['홍길동', '', '200,000', '200,000', '199999', '', '활동'];
     const current = dues.dueForYear(partial, 2026, 12, true);
     assert.equal(current.show, true);
     assert.equal(current.paid, 199999);
@@ -138,7 +138,7 @@ describe('paid threshold and year dues', () => {
   });
 
   test('current-year empty string uses the period amount for the reference month', () => {
-    const unpaid = ['홍길동', '', '200,000', '200,000', '', '활동'];
+    const unpaid = ['홍길동', '', '200,000', '200,000', '', '', '활동'];
     assert.equal(dues.dueForYear(unpaid, 2026, 1, true).amount, 200000);
     assert.equal(dues.dueForYear(unpaid, 2026, 2, true).amount, 210000);
     assert.equal(dues.dueForYear(unpaid, 2026, 4, true).amount, 220000);
@@ -147,7 +147,7 @@ describe('paid threshold and year dues', () => {
   });
 
   test('prior-year empty string is charged at the full 240,000원, not the period discount', () => {
-    const unpaid = ['홍길동', '', '200,000', '', '200,000', '활동'];
+    const unpaid = ['홍길동', '', '200,000', '', '200,000', '', '활동'];
     const prior = dues.dueForYear(unpaid, 2025, 1, false);
     assert.equal(prior.show, true);
     assert.equal(prior.amount, 240000);
@@ -156,7 +156,7 @@ describe('paid threshold and year dues', () => {
   });
 
   test('prior-year partial payment below 200,000 leaves 정가 minus paid', () => {
-    const row = ['홍길동', '', '80,000', '200,000', '', '활동'];
+    const row = ['홍길동', '', '80,000', '200,000', '', '', '활동'];
     const prior = dues.dueForYear(row, 2024, 12, false);
     assert.equal(prior.show, true);
     assert.equal(prior.paid, 80000);
@@ -165,7 +165,7 @@ describe('paid threshold and year dues', () => {
   });
 
   test('dash cells are treated as not applicable, not unpaid', () => {
-    const row = ['홍길동', '', '-', '-', '-', '활동'];
+    const row = ['홍길동', '', '-', '-', '-', '-', '활동'];
     const current = dues.dueForYear(row, 2026, 12, true);
     assert.equal(current.show, false);
     assert.equal(current.amount, 0);
@@ -260,18 +260,18 @@ describe('SMS eligibility, treasurer exemption, withdrawn members', () => {
   });
 
   test('eligibility ignores due years after the given calendar year', () => {
-    const futureUnpaid = ['홍길동', '', '200,000', '200,000', '', '활동'];
+    const futureUnpaid = ['홍길동', '', '200,000', '200,000', '', '', '활동'];
     assert.equal(dues.memberSmsEligible(futureUnpaid, 2025), false);
     assert.equal(dues.memberSmsEligible(futureUnpaid, 2026), true);
   });
 
   test('comma-formatted paid cells do not make a member SMS-eligible', () => {
-    const paid = ['홍길동', '', '200,000', '210,000', '240,000', '활동'];
+    const paid = ['홍길동', '', '200,000', '210,000', '240,000', '', '활동'];
     assert.equal(dues.memberSmsEligible(paid, 2026), false);
   });
 
   test('empty-string current-year amount makes an otherwise paid member eligible', () => {
-    const unpaid = ['홍길동', '', '200,000', '200,000', '', '활동'];
+    const unpaid = ['홍길동', '', '200,000', '200,000', '', '', '활동'];
     assert.equal(dues.memberSmsEligible(unpaid, 2026), true);
   });
 });
@@ -291,6 +291,76 @@ describe('live roster characterization', () => {
     assert.equal(dues.collectUnpaid(member('임동희'), 2026, 12).total, 240000);
     assert.equal(dues.collectUnpaid(member('황재윤'), 2026, 12).total, 480000);
   });
+
+  test('members table includes a 2027 column that starts empty except exempt or withdrawn', () => {
+    assert.deepEqual(dues.DUE_YEARS, [2024, 2025, 2026, 2027]);
+    const members = loadMembersFromIndex();
+    for (const row of members) {
+      assert.equal(row.length, 7, row[0] + ' row should be 성명, 비고, 2024-2027, 상태');
+    }
+    assert.equal(member('안봉식')[5], '-');
+    assert.equal(member('김지현')[5], '-');
+    const active = members.filter((row) => row[0] !== '안봉식' && row[0] !== '김지현');
+    assert.ok(active.every((row) => row[5] === ''));
+    assert.deepEqual(member('이준형').slice(2, 5), ['80,000', '200,000', '']);
+    assert.deepEqual(member('김경태').slice(2, 5), ['200,000', '200,000', '200,000']);
+  });
+});
+
+describe('reference date keeps December 2026 unchanged and starts 2027 in January', () => {
+  test('referenceYear reads a Date, a year number, and an ISO date string', () => {
+    assert.equal(dues.referenceYear(new Date('2026-12-22T00:00:00Z')), 2026);
+    assert.equal(dues.referenceYear(2026), 2026);
+    assert.equal(dues.referenceYear('2027-01-01'), 2027);
+  });
+
+  test('December 2026 ignores the empty 2027 column for eligibility and totals', () => {
+    const dec = new Date(2026, 11, 22);
+    assert.equal(dues.memberSmsEligible(member('김경태'), dec), false);
+    assert.equal(dues.memberSmsEligible(member('김경태'), 2026), false);
+    assert.equal(dues.collectUnpaid(member('김경태'), 2026, 12).total, 0);
+    assert.equal(dues.collectUnpaid(member('이준형'), dec.getFullYear(), 12).total, 400000);
+    const eligible = loadMembersFromIndex()
+      .filter((row) => dues.memberSmsEligible(row, dec))
+      .map((row) => row[0]);
+    assert.deepEqual(eligible, ['권용환', '이준형', '임동희', '황재윤']);
+  });
+
+  test('January 2027 empty 2027 cell is unpaid 200,000 plus prior blanks at 240,000', () => {
+    const jan = new Date(2027, 0, 1);
+    const paidThrough2026 = dues.collectUnpaid(member('김경태'), jan, 1);
+    assert.equal(paidThrough2026.current.show, true);
+    assert.equal(paidThrough2026.current.amount, 200000);
+    assert.equal(paidThrough2026.current.label, '1월 내 할인');
+    assert.deepEqual(paidThrough2026.priors, []);
+    assert.equal(paidThrough2026.total, 200000);
+    assert.equal(dues.memberSmsEligible(member('김경태'), jan), true);
+
+    const blank2026 = dues.collectUnpaid(member('권용환'), 2027, 1);
+    assert.equal(blank2026.current.amount, 200000);
+    assert.deepEqual(blank2026.priors, [
+      { year: 2026, unpaid: 240000, partial: false, paid: 0 }
+    ]);
+    assert.equal(blank2026.total, 440000);
+
+    const lee = dues.collectUnpaid(member('이준형'), 2027, 1);
+    assert.equal(lee.current.amount, 200000);
+    assert.deepEqual(lee.priors, [
+      { year: 2024, unpaid: 160000, partial: true, paid: 80000 },
+      { year: 2026, unpaid: 240000, partial: false, paid: 0 }
+    ]);
+    assert.equal(lee.total, 600000);
+  });
+
+  test('member who pays 2027 is complete once prior years are paid', () => {
+    const paid2027 = ['김경태', '', '200,000', '200,000', '200,000', '200,000', '활동'];
+    const result = dues.collectUnpaid(paid2027, 2027, 1);
+    assert.equal(result.current.show, false);
+    assert.equal(result.current.paid, 200000);
+    assert.deepEqual(result.priors, []);
+    assert.equal(result.total, 0);
+    assert.equal(dues.memberSmsEligible(paid2027, 2027), false);
+  });
 });
 
 describe('module loading', () => {
@@ -302,13 +372,17 @@ describe('module loading', () => {
     assert.equal(typeof context.periodForMonth, 'function');
     assert.equal(typeof context.collectUnpaid, 'function');
     assert.equal(typeof context.won, 'function');
+    assert.equal(typeof context.referenceYear, 'function');
+    assert.equal(typeof context.memberStatus, 'function');
     assert.equal(context.periodForMonth(1).amount, 200000);
+    assert.equal(context.DUE_YEARS.join(','), '2024,2025,2026,2027');
   });
 });
 
 describe('known quirks kept as current behavior', () => {
   test('reference year missing from DUE_YEARS is treated as unpaid at the period amount', () => {
-    const result = dues.collectUnpaid(member('김경태'), 2027, 12);
+    const paidThroughTable = ['김경태', '', '200,000', '200,000', '200,000', '200,000', '활동'];
+    const result = dues.collectUnpaid(paidThroughTable, 2028, 12);
     assert.equal(result.current.show, true);
     assert.equal(result.current.amount, 240000);
     assert.equal(result.total, 240000);
@@ -319,9 +393,14 @@ describe('known quirks kept as current behavior', () => {
     const result = dues.collectUnpaid(treasurer, 2026, 12);
     assert.equal(result.total, 0);
     assert.equal(dues.memberSmsEligible(treasurer, 2026), false);
+    assert.equal(dues.memberSmsEligible(treasurer, 2027), false);
   });
 
-  test.todo(
-    'SMS eligibility should notice unpaid dues for a calendar year that is not yet a members-table column (e.g. 2027)'
-  );
+  test('SMS eligibility should notice unpaid dues for a calendar year that is not yet a members-table column (e.g. 2027)', () => {
+    const paidThroughTable = ['홍길동', '', '200,000', '200,000', '200,000', '200,000', '활동'];
+    assert.equal(dues.DUE_YEARS.includes(2028), false);
+    assert.equal(dues.memberSmsEligible(paidThroughTable, 2027), false);
+    assert.equal(dues.memberSmsEligible(paidThroughTable, 2028), true);
+    assert.equal(dues.memberSmsEligible(paidThroughTable, new Date(2028, 0, 15)), true);
+  });
 });
