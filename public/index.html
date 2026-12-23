@@ -39,6 +39,11 @@
   .hidden { display: none; }
   .close { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
   .close:hover { color: #fff; }
+  #rulesContent .rules-note { color: #a0a0a0; }
+  #rulesContent .rules-subitems { padding-left: 1rem; margin-top: 0.25rem; }
+  #rulesContent .rules-subitems > div + div { margin-top: 0.125rem; }
+  #rulesContent .rules-buchik { margin-top: 0.75rem; }
+  #rulesContent .rules-buchik > div + div { margin-top: 0.75rem; }
 </style>
 </head>
 <body class="bg-[#0d0d0d] text-[#e5e5e5]">
@@ -473,14 +478,18 @@ const txs = [
 
 const rulesHTML = `
 <div><strong class="text-white">제1조 (목적)</strong><br>본 회칙은 친구들 간의 친목 도모와 상호 부조를 목적으로 운영되는 또라이 계모임의 회비 관리 및 운영 기준을 정한다.</div>
-<div><strong class="text-white">제2조 (회원)</strong><br>현재 회원은 총무 포함 약 17명 내외로 한다. 신규 가입·탈퇴는 회원 간 합의로 정한다.<br><span class="text-[#a0a0a0]">(확인 필요: 탈퇴 시 기납부 회비 처리 방식 등)</span></div>
+<div><strong class="text-white">제2조 (회원)</strong><br>현재 회원은 총무 포함 약 17명 내외로 한다. 신규 가입·탈퇴는 회원 간 합의로 정한다.<br><span class="rules-note">(회원 의결 필요: 탈퇴 시 기납부 회비 처리 방식 등)</span></div>
 <div><strong class="text-white">제3조 (회비)</strong><br>1. 연간 회비는 1인당 240,000원으로 한다.<br>2. 납부 시기별 할인: 1월 내 200,000원 / 1분기 210,000원 / 2분기 220,000원 / 3분기 230,000원<br>3. 총무는 임기 중 회비를 면제한다.</div>
-<div><strong class="text-white">제4조 (고정 지원)</strong><br>회원 본인의 혼인 시 500,000원, 부모 장례 시 500,000원을 지원한다.<br><span class="text-[#a0a0a0]">(확인 필요: 기타 가족 지원 범위)</span></div>
+<div><strong class="text-white">제4조 (고정 지원)</strong><br>회원 본인의 혼인 시 500,000원, 부모 장례 시 500,000원을 지원한다.<br><span class="rules-note">(회원 의결 필요: 회원 본인 또는 배우자 사망 시 지원 여부 및 지원 금액, 기타 가족 지원 범위)</span></div>
 <div><strong class="text-white">제5조 (상조기·근조기 관리)</strong><br>1. 모임 공동 자산으로 상조기(근조기)를 구매하여 보관한다.<br>2. 회원 당사자의 장례 조문 발생 시 총무가 해당 회원에게 상조기를 전달한다.<br>3. 장례식 이후 당사자는 상조기를 보관하였다가, 총무 또는 다음 장례 발생 회원에게 전달한다.<br>4. 상조기의 분실 또는 파손 시 해당 보관·사용 당사자가 재구매 비용을 부담한다.</div>
-<div><strong class="text-white">제6조 (기타 지출)</strong><br>모임 경비는 회비에서 지출할 수 있으며, 총무가 기록·공유한다.<br><span class="text-[#a0a0a0]">(확인 필요: 지출 상한선 등)</span></div>
-<div><strong class="text-white">제7조 (납부 및 미납)</strong><br>연초 납부를 권장하며, 미납 지속 시 회원 협의로 처리한다.<br><span class="text-[#a0a0a0]">(확인 필요: 구체적 기준)</span></div>
-<div><strong class="text-white">제8조 (회계 관리)</strong><br>총무가 내역을 기록·공유하고, 잔액은 기본적으로 이월한다.<br><span class="text-[#a0a0a0]">(확인 필요: 환급 기준 등)</span></div>
-<div><strong class="text-white">제9조 (회칙 개정)</strong><br>본 회칙은 회원 과반수 이상의 동의로 개정할 수 있다.</div>
+<div><strong class="text-white">제6조 (기타 지출)</strong><br>모임 경비는 회비에서 지출할 수 있으며, 총무가 기록·공유한다.<br><span class="rules-note">(회원 의결 필요: 지출 상한선 등)</span></div>
+<div><strong class="text-white">제7조 (납부 및 미납)</strong><br>연초 납부를 권장하며, 미납 지속 시 회원 협의로 처리한다.<br><span class="rules-note">(회원 의결 필요: 구체적 기준)</span></div>
+<div><strong class="text-white">제8조 (회계 관리)</strong><br>총무가 내역을 기록·공유하고, 잔액은 기본적으로 이월한다.<br><span class="rules-note">(회원 의결 필요: 환급 기준 등)</span></div>
+<div><strong class="text-white">제9조 (총무)</strong><br>1. (선출) 총무는 회원 투표로 선출하며, 투표에 참여한 회원 과반수의 찬성을 얻은 자로 한다. 투표는 단체 대화방 투표 기능 등 회원이 함께 확인할 수 있는 방법으로 한다.<br>2. (임기) 총무의 임기는 ○년으로 하며, 연임할 수 있다. 임기 중 사임하거나 직무를 수행할 수 없는 경우에는 제1항에 따라 후임 총무를 선출하고, 후임자의 임기는 새로 시작한다.<br><span class="rules-note">(회원 의결 필요: 임기 기간)</span><br>3. (업무) 총무는 다음 각 호의 업무를 수행한다.<div class="rules-subitems"><div>가. 회비 수납 및 통장 입출금 내역 확인·대조</div><div>나. 회원명단 및 연도별 납부 현황의 기록·관리</div><div>다. 미납 회원에 대한 납부 안내</div><div>라. 모임 경비 지출의 집행, 기록 및 연도별 내역 공유</div><div>마. 잔액 및 주요 거래 내역의 정기 공지</div><div>바. 제4조에 따른 고정 지원금 지급 및 제5조에 따른 상조기 관리</div><div>사. 정기 모임의 장소 예약, 장보기 등 준비 및 비용 정산</div><div>아. 회칙 개정안 정리 및 기타 모임 운영에 필요한 업무</div><div>자. 회비 관리 사이트 등 회계 자료의 운영·관리. 다만, 회비 관리 사이트는 이를 개설한 회원(안봉식)이 총무 재임 여부와 관계없이 계속 운영할 수 있으며, 이 경우 총무는 통장 입출금 내역을 주기적으로 운영 회원에게 전달하고, 운영 회원은 이를 사이트에 반영한다.</div></div><br>4. (인계) 총무가 바뀌는 경우 전임 총무는 통장, 회계 기록, 상조기 및 관리 자료 일체를 후임 총무에게 인계한다. 단, 제3항 자호 단서에 따라 운영되는 회비 관리 사이트는 인계 대상에서 제외할 수 있다.<br>5. (혜택) 총무는 제3조 제3항에 따라 임기 중 회비를 면제받는다.</div>
+<div><strong class="text-white">제10조 (정기 모임)</strong><br>정기 모임은 연 2회 내외로 개최하며, 통상 연말 또는 연초에 1회, 연중에 1회 개최한다. 다만, 회원 사정에 따라 개최 횟수와 시기를 조정할 수 있다.</div>
+<div><strong class="text-white">제11조 (의결)</strong><br>1. 모임 운영에 관한 안건은 회원 투표로 의결하며, 투표에 참여한 회원 과반수의 찬성으로 정한다.<br>2. 투표는 회비 관리 사이트의 투표함 또는 카카오톡 단체 대화방의 투표 기능으로 할 수 있다.</div>
+<div><strong class="text-white">제12조 (회칙 개정)</strong><br>본 회칙은 회원 과반수 이상의 동의로 개정할 수 있다.</div>
+<div><strong class="text-white">부칙</strong><div class="rules-buchik"><div><strong class="text-white">제1조 (시행일)</strong> 본 회칙은 회칙 제정에 관한 회원 투표가 종료된 날부터 시행한다.</div><div><strong class="text-white">제2조 (현 총무의 임기에 관한 경과조치)</strong> 본 회칙 시행 당시의 총무 안봉식의 임기는 2023년 2월 말부터 기산한다.</div></div></div>
 `;
 
 const TAB_IDS = (window.TtoraiTabSwipe && window.TtoraiTabSwipe.TAB_IDS) || ['dash', 'members', 'friends', 'rules', 'tx', 'game'];
@@ -1098,7 +1107,24 @@ txs.forEach(t => {
   tt.appendChild(tr);
 });
 
-document.getElementById('rulesContent').innerHTML = rulesHTML;
+function renderRules() {
+  const root = document.getElementById('rulesContent');
+  if (!root) return;
+  root.innerHTML = rulesHTML;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const textNodes = [];
+  while (walker.nextNode()) textNodes.push(walker.currentNode);
+  textNodes.forEach((node) => {
+    const text = node.nodeValue || '';
+    if (!/^\s*\((확인 필요|회원 의결 필요)/.test(text)) return;
+    if (node.parentElement && node.parentElement.classList.contains('rules-note')) return;
+    const span = document.createElement('span');
+    span.className = 'rules-note';
+    span.textContent = text;
+    node.parentNode.replaceChild(span, node);
+  });
+}
+renderRules();
 
 // Chart with click details
 const ctx = document.getElementById('yearChart').getContext('2d');
