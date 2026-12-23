@@ -9,7 +9,8 @@
 </script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
-  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; overflow-x: hidden; }
+  html, body { overflow-x: hidden; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
   .tab-content.tab-anim-next { animation: tabSlideNext 180ms ease; }
   .tab-content.tab-anim-prev { animation: tabSlidePrev 180ms ease; }
   @keyframes tabSlideNext {
@@ -500,7 +501,12 @@ function showTab(id) {
   if (target) {
     target.classList.remove('hidden');
     if (changed) {
-      target.classList.add(nextIndex >= prevIndex ? 'tab-anim-next' : 'tab-anim-prev');
+      const anim = nextIndex >= prevIndex ? 'tab-anim-next' : 'tab-anim-prev';
+      target.classList.add(anim);
+      target.addEventListener('animationend', function clearTabAnim() {
+        target.classList.remove('tab-anim-next', 'tab-anim-prev');
+        target.removeEventListener('animationend', clearTabAnim);
+      });
     }
   }
 
