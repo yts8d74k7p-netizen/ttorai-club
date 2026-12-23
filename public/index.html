@@ -9,7 +9,20 @@
 </script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
-  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; overflow-x: hidden; }
+  .tab-content.tab-anim-next { animation: tabSlideNext 180ms ease; }
+  .tab-content.tab-anim-prev { animation: tabSlidePrev 180ms ease; }
+  @keyframes tabSlideNext {
+    from { opacity: 0.35; transform: translateX(18px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes tabSlidePrev {
+    from { opacity: 0.35; transform: translateX(-18px); }
+    to { opacity: 1; transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tab-content.tab-anim-next, .tab-content.tab-anim-prev { animation: none; }
+  }
   .modal { display: none; position: fixed; z-index: 50; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); }
   .modal-content { background: #1a1a1a; margin: 10% auto; padding: 20px; border: 1px solid #2a2a2a; width: 90%; max-width: 600px; border-radius: 8px; max-height: 70vh; overflow-y: auto; }
   .modal-content.sms-sheet { margin: 4vh auto; max-width: 640px; max-height: 88vh; }
@@ -33,13 +46,13 @@
   
 
   <!-- Tabs -->
-  <div class="flex border-b border-[#2a2a2a] mb-8 overflow-x-auto gap-1">
-    <button onclick="showTab('dash')" class="tab-btn px-4 py-2.5 font-medium border-b-2 border-blue-500 text-blue-400 whitespace-nowrap">대시보드</button>
-    <button onclick="showTab('members')" class="tab-btn px-4 py-2.5 font-medium text-[#a0a0a0] whitespace-nowrap">회원명단</button>
-    <button onclick="showTab('friends')" class="tab-btn px-4 py-2.5 font-medium text-[#a0a0a0] whitespace-nowrap">친구들 정보</button>
-    <button onclick="showTab('rules')" class="tab-btn px-4 py-2.5 font-medium text-[#a0a0a0] whitespace-nowrap">회칙 초안</button>
-    <button onclick="showTab('tx')" class="tab-btn px-4 py-2.5 font-medium text-[#a0a0a0] whitespace-nowrap">주요 거래</button>
-    <button onclick="showTab('game')" class="tab-btn px-4 py-2.5 font-medium text-[#a0a0a0] whitespace-nowrap">미니게임</button>
+  <div id="tabBar" class="flex border-b border-[#2a2a2a] mb-8 overflow-x-auto gap-1">
+    <button type="button" data-tab="dash" onclick="showTab('dash')" class="tab-btn px-4 py-2.5 font-medium border-b-2 border-blue-500 text-blue-400 whitespace-nowrap">대시보드</button>
+    <button type="button" data-tab="members" onclick="showTab('members')" class="tab-btn px-4 py-2.5 font-medium text-[#a0a0a0] whitespace-nowrap">회원명단</button>
+    <button type="button" data-tab="friends" onclick="showTab('friends')" class="tab-btn px-4 py-2.5 font-medium text-[#a0a0a0] whitespace-nowrap">친구들 정보</button>
+    <button type="button" data-tab="rules" onclick="showTab('rules')" class="tab-btn px-4 py-2.5 font-medium text-[#a0a0a0] whitespace-nowrap">회칙 초안</button>
+    <button type="button" data-tab="tx" onclick="showTab('tx')" class="tab-btn px-4 py-2.5 font-medium text-[#a0a0a0] whitespace-nowrap">주요 거래</button>
+    <button type="button" data-tab="game" onclick="showTab('game')" class="tab-btn px-4 py-2.5 font-medium text-[#a0a0a0] whitespace-nowrap">미니게임</button>
   </div>
 
   <!-- Dashboard -->
@@ -75,7 +88,7 @@
       <!-- Chart -->
       <div class="bg-[#1a1a1a] p-5 rounded-2xl border border-[#2a2a2a]">
         <h2 class="font-semibold text-base mb-3 text-white">연도별 지출</h2>
-        <canvas id="yearChart" height="160"></canvas>
+        <canvas id="yearChart" height="160" data-swipe-ignore></canvas>
         <p class="text-xs text-[#555] mt-3">막대를 클릭하면 상세 내역이 표시됩니다.</p>
       </div>
     </div>
@@ -90,7 +103,7 @@
         <button type="button" id="treasurerLockBtn" class="hidden text-xs text-[#777] hover:text-[#ccc] px-2 py-2 whitespace-nowrap">총무 잠금</button>
       </div>
     </div>
-    <div id="membersTableWrap" class="bg-[#1a1a1a] rounded-2xl border border-[#2a2a2a] overflow-x-auto">
+    <div id="membersTableWrap" data-swipe-ignore class="bg-[#1a1a1a] rounded-2xl border border-[#2a2a2a] overflow-x-auto">
       <table id="membersTable" class="min-w-[860px] w-full text-sm">
         <thead class="bg-[#111] text-[#ccc]">
           <tr>
@@ -171,7 +184,7 @@
 
   <!-- Transactions -->
   <div id="tx" class="tab-content hidden">
-    <div class="bg-[#1a1a1a] rounded-lg border border-[#2a2a2a] overflow-x-auto">
+    <div id="txTableWrap" class="bg-[#1a1a1a] rounded-lg border border-[#2a2a2a] overflow-x-auto">
       <table class="min-w-full text-sm">
         <thead class="bg-[#111] text-white">
           <tr><th class="px-3 py-2 text-left">일자</th><th class="px-3 py-2 text-left">금액</th><th class="px-3 py-2 text-left">내용</th><th class="px-3 py-2 text-left">분류</th></tr>
@@ -204,7 +217,7 @@
       <div id="game-reaction" class="game-panel text-center">
         <h3 class="text-lg font-bold mb-2">반응속도 테스트</h3>
         <p class="text-sm text-[#a0a0a0] mb-4">화면이 초록색으로 바뀌면 최대한 빨리 클릭하세요!</p>
-        <div id="reactionArea" onclick="reactionClick()" class="w-full h-48 bg-[#222] border-2 border-[#2a2a2a] rounded-lg flex items-center justify-center text-2xl font-bold cursor-pointer mb-4">
+        <div id="reactionArea" data-swipe-ignore onclick="reactionClick()" class="w-full h-48 bg-[#222] border-2 border-[#2a2a2a] rounded-lg flex items-center justify-center text-2xl font-bold cursor-pointer mb-4">
           클릭해서 시작
         </div>
         <div id="reactionResult" class="text-lg min-h-[40px] mb-2"></div>
@@ -216,7 +229,7 @@
       <div id="game-color" class="game-panel hidden text-center">
         <h3 class="text-lg font-bold mb-2">색깔 반응 게임</h3>
         <p class="text-sm text-[#a0a0a0] mb-4">글자의 <strong>색</strong>이 의미와 다를 때(예: 빨간색으로 쓰인 “파랑”) 빠르게 클릭하세요!</p>
-        <div id="colorArea" onclick="colorClick()" class="w-full h-48 bg-[#222] border-2 border-[#2a2a2a] rounded-lg flex items-center justify-center text-4xl font-bold cursor-pointer mb-4">
+        <div id="colorArea" data-swipe-ignore onclick="colorClick()" class="w-full h-48 bg-[#222] border-2 border-[#2a2a2a] rounded-lg flex items-center justify-center text-4xl font-bold cursor-pointer mb-4">
           클릭해서 시작
         </div>
         <div id="colorResult" class="text-lg min-h-[40px] mb-2"></div>
@@ -228,7 +241,7 @@
       <div id="game-timing" class="game-panel hidden text-center">
         <h3 class="text-lg font-bold mb-2">타이밍 맞추기</h3>
         <p class="text-sm text-[#a0a0a0] mb-4">움직이는 바가 초록 구간에 들어왔을 때 클릭하세요!</p>
-        <div class="w-full bg-[#222] border border-[#2a2a2a] rounded-full h-10 mb-4 relative overflow-hidden">
+        <div id="timingTrack" data-swipe-ignore class="w-full bg-[#222] border border-[#2a2a2a] rounded-full h-10 mb-4 relative overflow-hidden">
           <div id="timingTarget" class="absolute top-0 h-full bg-green-600 opacity-40" style="left:45%; width:10%;"></div>
           <div id="timingBar" class="absolute top-0 h-full w-2 bg-white" style="left:0;"></div>
         </div>
@@ -338,6 +351,7 @@
 </div>
 
 <script src="dues.js"></script>
+<script src="tab-swipe.js"></script>
 <script>
 const members = [
   ["안봉식","총무(면제)","-","-","-","-","활동"],
@@ -468,19 +482,78 @@ const rulesHTML = `
 <div><strong class="text-white">제9조 (회칙 개정)</strong><br>본 회칙은 회원 과반수 이상의 동의로 개정할 수 있다.</div>
 `;
 
+const TAB_IDS = (window.TtoraiTabSwipe && window.TtoraiTabSwipe.TAB_IDS) || ['dash', 'members', 'friends', 'rules', 'tx', 'game'];
+let currentTabId = 'dash';
+
 function showTab(id) {
-  document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+  if (!TAB_IDS.includes(id)) return;
+  const prevIndex = TAB_IDS.indexOf(currentTabId);
+  const nextIndex = TAB_IDS.indexOf(id);
+  const changed = id !== currentTabId;
+  currentTabId = id;
+
+  document.querySelectorAll('.tab-content').forEach(el => {
+    el.classList.add('hidden');
+    el.classList.remove('tab-anim-next', 'tab-anim-prev');
+  });
   const target = document.getElementById(id);
-  if (target) target.classList.remove('hidden');
+  if (target) {
+    target.classList.remove('hidden');
+    if (changed) {
+      target.classList.add(nextIndex >= prevIndex ? 'tab-anim-next' : 'tab-anim-prev');
+    }
+  }
 
   document.querySelectorAll('.tab-btn').forEach(btn => {
-    btn.classList.remove('border-blue-500', 'text-blue-400');
-    btn.classList.add('text-[#a0a0a0]');
+    const active = btn.getAttribute('data-tab') === id;
+    btn.classList.toggle('border-b-2', active);
+    btn.classList.toggle('border-blue-500', active);
+    btn.classList.toggle('text-blue-400', active);
+    btn.classList.toggle('text-[#a0a0a0]', !active);
+    if (active && typeof btn.scrollIntoView === 'function') {
+      btn.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
+    }
   });
-  if (event?.currentTarget) {
-    event.currentTarget.classList.add('border-blue-500', 'text-blue-400');
-    event.currentTarget.classList.remove('text-[#a0a0a0]');
-  }
+}
+
+function setupTabSwipe() {
+  const swipe = window.TtoraiTabSwipe;
+  if (!swipe) return;
+
+  let startX = 0;
+  let startY = 0;
+  let tracking = false;
+
+  document.addEventListener('touchstart', (event) => {
+    const touches = event.touches;
+    if (!touches || touches.length !== 1) {
+      tracking = false;
+      return;
+    }
+    const blocked = swipe.swipeStartBlocked(event.target, {
+      modalOpen: swipe.anyModalOpen(document),
+      touchCount: touches.length
+    });
+    tracking = !blocked;
+    if (!tracking) return;
+    startX = touches[0].clientX;
+    startY = touches[0].clientY;
+  }, { passive: true });
+
+  document.addEventListener('touchcancel', () => {
+    tracking = false;
+  }, { passive: true });
+
+  document.addEventListener('touchend', (event) => {
+    if (!tracking) return;
+    tracking = false;
+    const touch = event.changedTouches && event.changedTouches[0];
+    if (!touch) return;
+    const direction = swipe.decideSwipeDirection(touch.clientX - startX, touch.clientY - startY);
+    if (!direction) return;
+    const nextId = swipe.adjacentTabId(TAB_IDS, currentTabId, direction);
+    if (nextId) showTab(nextId);
+  }, { passive: true });
 }
 
 const SMS_STORAGE_KEY = 'ttoraiSmsSettings';
@@ -1307,6 +1380,8 @@ document.addEventListener('keydown', (event) => {
   }
   if (sms && sms.style.display === 'block') closeSmsModal();
 });
+
+setupTabSwipe();
 </script>
 </body>
 </html>
