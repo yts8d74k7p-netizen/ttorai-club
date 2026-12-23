@@ -46,9 +46,17 @@
   <div id="dash" class="tab-content">
     <!-- Balance highlight -->
     <div class="bg-gradient-to-br from-[#1a1a1a] to-[#151515] border border-[#2a2a2a] rounded-2xl p-6 mb-6">
-      <div class="text-sm text-[#888]">현재 잔액</div>
-      <div class="text-4xl font-bold text-green-400 mt-1 tracking-tight">10,588,979원</div>
-      <div class="text-xs text-[#555] mt-2">기준일 2026-12-19</div>
+      <div class="grid md:grid-cols-2 gap-6 md:gap-8">
+        <div>
+          <div class="text-sm text-[#888]">현재 잔액</div>
+          <div class="text-4xl font-bold text-green-400 mt-1 tracking-tight">10,588,979원</div>
+          <div id="dashRefDate" class="text-xs text-[#555] mt-2">기준일 2026-12-19</div>
+        </div>
+        <div class="pt-5 border-t border-[#2a2a2a] md:pt-0 md:border-t-0 md:border-l md:pl-8">
+          <h2 class="text-sm text-[#888]">연도별 미납자</h2>
+          <div id="unpaidByYearList" class="mt-3 space-y-2 text-sm"></div>
+        </div>
+      </div>
     </div>
 
     <div class="grid md:grid-cols-2 gap-5">
@@ -926,6 +934,40 @@ async function submitTreasurerPin(event) {
   renderMembers();
 }
 
+function dashboardReferenceDate() {
+  const text = document.getElementById('dashRefDate')?.textContent || '';
+  const match = String(text).match(/(\d{4}-\d{2}-\d{2})/);
+  return match ? match[1] : new Date();
+}
+
+function renderUnpaidByYear() {
+  const list = document.getElementById('unpaidByYearList');
+  if (!list) return;
+  list.replaceChildren();
+  const groups = listUnpaidByYear(members, dashboardReferenceDate()).filter((row) => row.names.length);
+  if (!groups.length) {
+    const empty = document.createElement('div');
+    empty.className = 'text-[#888]';
+    empty.textContent = '없음';
+    list.appendChild(empty);
+    return;
+  }
+  groups.forEach((row) => {
+    const line = document.createElement('div');
+    line.className = 'flex gap-3 items-baseline';
+    const year = document.createElement('span');
+    year.className = 'text-[#888] tabular-nums shrink-0';
+    year.textContent = row.year + ':';
+    const names = document.createElement('span');
+    names.className = 'text-[#ddd]';
+    names.textContent = row.names.join(', ');
+    line.appendChild(year);
+    line.appendChild(names);
+    list.appendChild(line);
+  });
+}
+
+renderUnpaidByYear();
 renderMembers();
 
 document.getElementById('treasurerUnlockBtn').addEventListener('click', openTreasurerModal);

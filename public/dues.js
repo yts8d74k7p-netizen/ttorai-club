@@ -114,6 +114,32 @@
     return { current, priors, total };
   }
 
+  function listedYearsThrough(yearLimit) {
+    const years = DUE_YEARS.filter((year) => year <= yearLimit);
+    if (yearLimit > latestDueYear()) years.push(yearLimit);
+    return years;
+  }
+
+  // 월은 금액에만 쓰이고, 미납 여부(200,000원 미만·공란)는 연도만으로 갈린다.
+  function memberUnpaidInYear(member, year, yearLimit) {
+    if (memberIsExemptOrWithdrawn(member)) return false;
+    const due = dueForYear(member, year, 12, year === yearLimit);
+    return !!(due && due.show);
+  }
+
+  // 기준일 연도까지의 미납 이름. 총무 면제·탈퇴는 빼고, 이후 연도 열은 넣지 않는다.
+  function listUnpaidByYear(members, ref) {
+    const yearLimit = referenceYear(ref);
+    const rows = Array.isArray(members) ? members : [];
+    return listedYearsThrough(yearLimit).map((year) => ({
+      year,
+      names: rows
+        .filter((member) => memberUnpaidInYear(member, year, yearLimit))
+        .map((member) => String((member && member[0]) || ''))
+        .filter(Boolean)
+    }));
+  }
+
   const api = {
     DUE_YEARS,
     FULL_DUES,
@@ -126,7 +152,8 @@
     referenceYear,
     dueForYear,
     memberSmsEligible,
-    collectUnpaid
+    collectUnpaid,
+    listUnpaidByYear
   };
 
   if (typeof module === 'object' && module.exports) {
@@ -144,6 +171,7 @@
     root.dueForYear = dueForYear;
     root.memberSmsEligible = memberSmsEligible;
     root.collectUnpaid = collectUnpaid;
+    root.listUnpaidByYear = listUnpaidByYear;
     root.TtoraiDues = api;
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this);
