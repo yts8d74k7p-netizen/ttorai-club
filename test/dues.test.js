@@ -371,11 +371,115 @@ describe('module loading', () => {
     vm.runInNewContext(source, context);
     assert.equal(typeof context.periodForMonth, 'function');
     assert.equal(typeof context.collectUnpaid, 'function');
+    assert.equal(typeof context.listUnpaidByYear, 'function');
     assert.equal(typeof context.won, 'function');
     assert.equal(typeof context.referenceYear, 'function');
     assert.equal(typeof context.memberStatus, 'function');
     assert.equal(context.periodForMonth(1).amount, 200000);
     assert.equal(context.DUE_YEARS.join(','), '2024,2025,2026,2027');
+  });
+});
+
+describe('listUnpaidByYear groups unpaid names by calendar year', () => {
+  test('live roster as of 2026-12-19 lists only years through 2026', () => {
+    const groups = dues.listUnpaidByYear(loadMembersFromIndex(), '2026-12-19');
+    assert.deepEqual(groups, [
+      { year: 2024, names: ['이준형'] },
+      { year: 2025, names: ['황재윤'] },
+      { year: 2026, names: ['권용환', '이준형', '임동희', '황재윤'] }
+    ]);
+  });
+
+  test('December 2026 ignores empty 2027 cells', () => {
+    const groups = dues.listUnpaidByYear(loadMembersFromIndex(), new Date(2026, 11, 19));
+    assert.equal(groups.some((row) => row.year === 2027), false);
+    assert.deepEqual(
+      groups.find((row) => row.year === 2026).names,
+      ['권용환', '이준형', '임동희', '황재윤']
+    );
+  });
+
+  test('partial payment below 200,000 counts as unpaid for that year', () => {
+    const groups = dues.listUnpaidByYear(loadMembersFromIndex(), 2026);
+    const year2024 = groups.find((row) => row.year === 2024);
+    assert.deepEqual(year2024.names, ['이준형']);
+    assert.equal(dues.dueForYear(member('이준형'), 2024, 12, false).show, true);
+    assert.equal(dues.memberSmsEligible(member('이준형'), 2026), true);
+  });
+
+  test('200,000원 or more is paid in full and is not listed', () => {
+    const groups = dues.listUnpaidByYear(loadMembersFromIndex(), 2026);
+    const listed = groups.flatMap((row) => row.names);
+    assert.equal(listed.includes('김경태'), false);
+    assert.equal(listed.includes('김성민'), false);
+    assert.equal(listed.includes('이동현'), false);
+  });
+
+  test('총무 면제 and 탈퇴 members are never listed', () => {
+    const groups = dues.listUnpaidByYear(loadMembersFromIndex(), 2026);
+    const listed = groups.flatMap((row) => row.names);
+    assert.equal(listed.includes('안봉식'), false);
+    assert.equal(listed.includes('김지현'), false);
+    assert.equal(dues.memberIsExemptOrWithdrawn(member('안봉식')), true);
+    assert.equal(dues.memberIsExemptOrWithdrawn(member('김지현')), true);
+  });
+
+  test('reference year 2025 omits later years and still flags 2024 partial payment', () => {
+    const groups = dues.listUnpaidByYear(loadMembersFromIndex(), 2025);
+    assert.deepEqual(groups.map((row) => row.year), [2024, 2025]);
+    assert.deepEqual(groups.find((row) => row.year === 2024).names, ['이준형']);
+    assert.deepEqual(groups.find((row) => row.year === 2025).names, ['황재윤']);
+  });
+
+  test('January 2027 includes empty 2027 cells for active unpaid members', () => {
+    const groups = dues.listUnpaidByYear(loadMembersFromIndex(), '2027-01-01');
+    assert.deepEqual(groups.map((row) => row.year), [2024, 2025, 2026, 2027]);
+    const year2027 = groups.find((row) => row.year === 2027).names;
+    assert.equal(year2027.includes('안봉식'), false);
+    assert.equal(year2027.includes('김지현'), false);
+    assert.ok(year2027.includes('김경태'));
+    assert.ok(year2027.includes('권용환'));
+    assert.deepEqual(
+      groups.find((row) => row.year === 2026).names,
+      ['권용환', '이준형', '임동희', '황재윤']
+    );
+  });
+
+  test('a year with nobody unpaid is kept with an empty names list', () => {
+    const paid = [
+      ['홍길동', '', '200,000', '200,000', '200,000', '', '활동'],
+      ['김철수', '', '210,000', '200,000', '240,000', '', '활동']
+    ];
+    assert.deepEqual(dues.listUnpaidByYear(paid, 2026), [
+      { year: 2024, names: [] },
+      { year: 2025, names: [] },
+      { year: 2026, names: [] }
+    ]);
+  });
+
+  test('dash cells are not unpaid, matching dueForYear', () => {
+    const row = ['홍길동', '', '-', '-', '-', '-', '활동'];
+    const groups = dues.listUnpaidByYear([row], 2026);
+    assert.deepEqual(groups, [
+      { year: 2024, names: [] },
+      { year: 2025, names: [] },
+      { year: 2026, names: [] }
+    ]);
+  });
+
+  test('withdrawn member with an unpaid prior year is still omitted', () => {
+    const withdrawn = ['김지현', '2025 탈퇴', '', '탈퇴', '-', '-', '탈퇴'];
+    const groups = dues.listUnpaidByYear([withdrawn], 2026);
+    assert.deepEqual(groups.flatMap((row) => row.names), []);
+  });
+});
+
+describe('dashboard unpaid-by-year markup', () => {
+  test('dashboard card has a Korean heading and list target for yearly unpaid names', () => {
+    const html = fs.readFileSync(INDEX_HTML, 'utf8');
+    assert.match(html, /연도별 미납자/);
+    assert.match(html, /id="unpaidByYearList"/);
+    assert.match(html, /listUnpaidByYear/);
   });
 });
 
