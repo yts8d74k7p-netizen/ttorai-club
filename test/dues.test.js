@@ -181,17 +181,26 @@ describe('collectUnpaid totals', () => {
   });
 
   test('current-year unpaid member uses the period amount and label', () => {
-    const jan = dues.collectUnpaid(member('권용환'), 2026, 1);
+    const jan = dues.collectUnpaid(member('임동희'), 2026, 1);
     assert.equal(jan.current.show, true);
     assert.equal(jan.current.amount, 200000);
     assert.equal(jan.current.label, '1월 내 할인');
     assert.deepEqual(jan.priors, []);
     assert.equal(jan.total, 200000);
 
-    const dec = dues.collectUnpaid(member('권용환'), 2026, 12);
+    const dec = dues.collectUnpaid(member('임동희'), 2026, 12);
     assert.equal(dec.current.amount, 240000);
     assert.equal(dec.current.label, '4분기 정가');
     assert.equal(dec.total, 240000);
+  });
+
+  test('권용환 2026 payment of 240,000원 is paid in full', () => {
+    const result = dues.collectUnpaid(member('권용환'), 2026, 12);
+    assert.equal(result.current.show, false);
+    assert.equal(result.current.paid, 240000);
+    assert.deepEqual(result.priors, []);
+    assert.equal(result.total, 0);
+    assert.equal(dues.memberSmsEligible(member('권용환'), 2026), false);
   });
 
   test('prior-year unpaid is listed separately and summed into the total', () => {
@@ -253,7 +262,6 @@ describe('SMS eligibility, treasurer exemption, withdrawn members', () => {
   });
 
   test('current-year unpaid, prior-year unpaid, and empty-string unpaid members are eligible', () => {
-    assert.equal(dues.memberSmsEligible(member('권용환'), 2026), true);
     assert.equal(dues.memberSmsEligible(member('이준형'), 2026), true);
     assert.equal(dues.memberSmsEligible(member('임동희'), 2026), true);
     assert.equal(dues.memberSmsEligible(member('황재윤'), 2026), true);
@@ -282,11 +290,11 @@ describe('live roster characterization', () => {
     const eligible = members
       .filter((row) => dues.memberSmsEligible(row, 2026))
       .map((row) => row[0]);
-    assert.deepEqual(eligible, ['권용환', '이준형', '임동희', '황재윤']);
+    assert.deepEqual(eligible, ['이준형', '임동희', '황재윤']);
   });
 
   test('December 2026 SMS totals for unpaid members match the live page', () => {
-    assert.equal(dues.collectUnpaid(member('권용환'), 2026, 12).total, 240000);
+    assert.equal(dues.collectUnpaid(member('권용환'), 2026, 12).total, 0);
     assert.equal(dues.collectUnpaid(member('이준형'), 2026, 12).total, 400000);
     assert.equal(dues.collectUnpaid(member('임동희'), 2026, 12).total, 240000);
     assert.equal(dues.collectUnpaid(member('황재윤'), 2026, 12).total, 480000);
@@ -304,6 +312,8 @@ describe('live roster characterization', () => {
     assert.ok(active.every((row) => row[5] === ''));
     assert.deepEqual(member('이준형').slice(2, 5), ['80,000', '200,000', '']);
     assert.deepEqual(member('김경태').slice(2, 5), ['200,000', '200,000', '200,000']);
+    assert.deepEqual(member('권용환').slice(2, 5), ['210,000', '200,000', '240,000']);
+    assert.equal(member('권용환')[6], '활동');
   });
 });
 
@@ -323,7 +333,7 @@ describe('reference date keeps December 2026 unchanged and starts 2027 in Januar
     const eligible = loadMembersFromIndex()
       .filter((row) => dues.memberSmsEligible(row, dec))
       .map((row) => row[0]);
-    assert.deepEqual(eligible, ['권용환', '이준형', '임동희', '황재윤']);
+    assert.deepEqual(eligible, ['이준형', '임동희', '황재윤']);
   });
 
   test('January 2027 empty 2027 cell is unpaid 200,000 plus prior blanks at 240,000', () => {
@@ -336,7 +346,7 @@ describe('reference date keeps December 2026 unchanged and starts 2027 in Januar
     assert.equal(paidThrough2026.total, 200000);
     assert.equal(dues.memberSmsEligible(member('김경태'), jan), true);
 
-    const blank2026 = dues.collectUnpaid(member('권용환'), 2027, 1);
+    const blank2026 = dues.collectUnpaid(member('임동희'), 2027, 1);
     assert.equal(blank2026.current.amount, 200000);
     assert.deepEqual(blank2026.priors, [
       { year: 2026, unpaid: 240000, partial: false, paid: 0 }
@@ -386,7 +396,7 @@ describe('listUnpaidByYear groups unpaid names by calendar year', () => {
     assert.deepEqual(groups, [
       { year: 2024, names: ['이준형'] },
       { year: 2025, names: ['황재윤'] },
-      { year: 2026, names: ['권용환', '이준형', '임동희', '황재윤'] }
+      { year: 2026, names: ['이준형', '임동희', '황재윤'] }
     ]);
   });
 
@@ -395,7 +405,7 @@ describe('listUnpaidByYear groups unpaid names by calendar year', () => {
     assert.equal(groups.some((row) => row.year === 2027), false);
     assert.deepEqual(
       groups.find((row) => row.year === 2026).names,
-      ['권용환', '이준형', '임동희', '황재윤']
+      ['이준형', '임동희', '황재윤']
     );
   });
 
@@ -441,7 +451,7 @@ describe('listUnpaidByYear groups unpaid names by calendar year', () => {
     assert.ok(year2027.includes('권용환'));
     assert.deepEqual(
       groups.find((row) => row.year === 2026).names,
-      ['권용환', '이준형', '임동희', '황재윤']
+      ['이준형', '임동희', '황재윤']
     );
   });
 
